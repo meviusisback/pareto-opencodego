@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenCode Go · Value Atlas</title>
+<style>
+  :root{
+    --bg:#070908;
+    --panel:#0d1110;
+    --panel-2:#111614;
+    --panel-3:#151b18;
+    --line:#1d2521;
+    --line-2:#2a352f;
+    --text:#e9efeb;
+    --muted:#8b978f;
+    --faint:#78857d;
+    --mint:#7cf5b1;
+    --mint-dim:#3f9169;
+    --amber:#f6ca7c;
+    --coral:#ff8d7d;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Code",Menlo,monospace;
+    --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --r:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    font-size:14px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(900px 520px at 12% -8%,rgba(124,245,177,.075),transparent 62%),
+      radial-gradient(820px 520px at 102% 4%,rgba(246,202,124,.055),transparent 62%),
+      radial-gradient(700px 500px at 50% 110%,rgba(124,245,177,.03),transparent 70%);
+  }
+  .app{position:relative;z-index:1;max-width:1460px;margin:0 auto;padding:22px 30px 70px}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+
+  /* ---------- top bar ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:4px 0 22px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand svg{display:block;flex:none}
+  .brand-txt{display:flex;flex-direction:column;line-height:1.15}
+  .brand-name{font-size:15px;font-weight:650;letter-spacing:-.01em}
+  .brand-sub{font-size:11px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase;margin-top:3px}
+  .live-dot{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(124,245,177,.12);display:inline-block;margin-right:7px;vertical-align:1px}
+  .plan-switch{display:flex;gap:3px;padding:4px;border:1px solid var(--line);background:rgba(13,17,16,.8);border-radius:12px;backdrop-filter:blur(8px)}
+  .plan-btn{
+    appearance:none;border:0;background:transparent;color:var(--muted);cursor:pointer;
+    padding:7px 13px;border-radius:9px;font-family:var(--sans);font-size:12.5px;font-weight:550;
+    display:flex;align-items:baseline;gap:7px;transition:background .15s,color .15s;white-space:nowrap;
+  }
+  .plan-btn .p{font-family:var(--mono);font-size:11.5px;opacity:.8}
+  .plan-btn:hover{color:var(--text);background:rgba(255,255,255,.03)}
+  .plan-btn.active{background:var(--mint);color:#06110b}
+  .plan-btn.active .p{opacity:.75}
+  .plan-btn:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+
+  /* ---------- intro ---------- */
+  .intro{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:38px;align-items:end;padding:14px 0 30px}
+  .eyebrow{margin:0 0 12px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mint);font-weight:600}
+  .eyebrow span{color:var(--faint)}
+  h1{
+    margin:0;font-size:clamp(29px,3.6vw,48px);line-height:1.04;letter-spacing:-.035em;font-weight:640;
+    max-width:16ch;
+  }
+  h1 .hl{color:var(--mint);font-family:var(--mono);font-weight:500;letter-spacing:-.04em}
+  h1 .hl-amber{color:var(--amber);font-family:var(--mono);font-weight:500;letter-spacing:-.04em}
+  .lede{margin:16px 0 0;color:var(--muted);font-size:14px;max-width:56ch;line-height:1.6}
+  .lede b{color:var(--text);font-weight:550}
+
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .kpi{
+    border:1px solid var(--line);border-radius:13px;padding:13px 15px 12px;background:linear-gradient(180deg,rgba(21,27,24,.75),rgba(13,17,16,.75));
+    min-width:0;position:relative;overflow:hidden;
+  }
+  .kpi::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.035);pointer-events:none}
+  .kpi-label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .kpi-val{font-family:var(--mono);font-size:24px;letter-spacing:-.04em;margin-top:5px;line-height:1.1;font-variant-numeric:tabular-nums}
+  .kpi-val.small{font-size:20px}
+  .kpi-model{font-size:11.5px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi-model b{color:var(--text);font-weight:550}
+  .kpi.wide{grid-column:1/-1}
+  .tier-bar{display:flex;gap:2px;height:8px;border-radius:5px;overflow:hidden;margin-top:10px;background:rgba(255,255,255,.03)}
+  .tier-seg{height:100%;border-radius:2px;min-width:3px;transition:flex-grow .3s}
+  .tier-seg:first-child{border-radius:5px 2px 2px 5px}
+  .tier-seg:last-child{border-radius:2px 5px 5px 2px}
+  .tier-legend{display:flex;flex-wrap:wrap;gap:3px 11px;margin-top:8px;font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+  .tier-legend b{color:var(--muted);font-weight:500}
+  .tier-legend .dot{width:6px;height:6px;border-radius:2px;display:inline-block;margin-right:5px;vertical-align:0}
+
+  /* ---------- cards / layout ---------- */
+  .workspace{display:grid;grid-template-columns:minmax(0,1.92fr) minmax(300px,1fr);gap:16px;align-items:start}
+  .lower{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.55fr);gap:16px;margin-top:16px;align-items:start}
+  .card{
+    background:linear-gradient(180deg,rgba(17,22,20,.92),rgba(12,16,14,.92));
+    border:1px solid var(--line);border-radius:var(--r);
+    box-shadow:0 24px 60px -42px #000, inset 0 1px 0 rgba(255,255,255,.03);
+    min-width:0;
+  }
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:18px 20px 0}
+  .card-title{margin:0;font-size:15px;font-weight:600;letter-spacing:-.015em}
+  .card-sub{margin:4px 0 0;font-size:12px;color:var(--muted);line-height:1.45}
+  .card-sub b{color:var(--text);font-weight:550}
+
+  /* ---------- controls ---------- */
+  .control-bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;padding:15px 20px 13px;border-bottom:1px solid var(--line)}
+  .control{display:flex;flex-direction:column;gap:6px;min-width:150px}
+  .control-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .control-label{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .control-val{font-family:var(--mono);font-size:11.5px;color:var(--text);font-variant-numeric:tabular-nums}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:3px;border-radius:2px;background:var(--line-2);outline:none;margin:5px 0;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:13px;height:13px;border-radius:50%;background:var(--mint);cursor:pointer;
+    box-shadow:0 0 0 4px rgba(124,245,177,.12);border:0;
+  }
+  input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--mint);cursor:pointer;border:0;box-shadow:0 0 0 4px rgba(124,245,177,.12)}
+  input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 5px rgba(124,245,177,.3)}
+  .switch{display:inline-flex;align-items:center;gap:9px;cursor:pointer;user-select:none;font-size:12px;color:var(--muted);white-space:nowrap}
+  .switch input{position:absolute;opacity:0;pointer-events:none}
+  .switch .track{width:32px;height:18px;border-radius:20px;background:var(--line-2);position:relative;transition:background .18s;flex:none}
+  .switch .track::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#98a49d;transition:transform .18s,background .18s}
+  .switch input:checked + .track{background:rgba(124,245,177,.28)}
+  .switch input:checked + .track::after{transform:translateX(14px);background:var(--mint)}
+  .switch input:focus-visible + .track{outline:2px solid var(--mint);outline-offset:2px}
+  .switch:hover{color:var(--text)}
+  .seg{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.2)}
+  .seg button{appearance:none;border:0;background:transparent;color:var(--faint);font-family:var(--mono);font-size:11px;letter-spacing:.04em;padding:4px 9px;border-radius:6px;cursor:pointer;text-transform:uppercase}
+  .seg button.active{background:var(--panel-3);color:var(--text)}
+  .seg button:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+
+  /* ---------- chart ---------- */
+  .chart-wrap{position:relative;padding:8px 12px 14px}
+  #chart{display:block;width:100%;height:auto;overflow:visible}
+  #chart text{font-family:var(--sans)}
+  .axis-title{fill:var(--faint);font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+  .tick{fill:var(--faint);font-family:var(--mono);font-size:10.5px;font-variant-numeric:tabular-nums}
+  .gridline{stroke:#1a211d;stroke-width:1;stroke-dasharray:2 5}
+  .dot{cursor:pointer;outline:none}
+  .dot circle.main{transition:r .15s,stroke .15s}
+  .dot:hover circle.main,.dot:focus-visible circle.main{stroke:#fff;stroke-width:2}
+  .dot-label{fill:#d7e0da;font-size:11px;font-weight:520;pointer-events:none;paint-order:stroke;stroke:#0a0d0b;stroke-width:3.5px;stroke-linejoin:round}
+  .dot-label.muted{fill:#8b978f;font-weight:450}
+  .frontier-line{fill:none;stroke:var(--mint);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;opacity:.9;filter:drop-shadow(0 0 6px rgba(124,245,177,.25))}
+  .chart-legend{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:0 10px 6px;font-size:11px;color:var(--muted)}
+  .legend-item{display:flex;align-items:center;gap:8px}
+  .grad-bar{width:96px;height:7px;border-radius:5px;background:linear-gradient(90deg,#ff8d7d,#f6ca7c,#7cf5b1)}
+  .legend-swatch{width:16px;height:0;border-top:2px solid var(--mint);display:inline-block}
+  .legend-hatch{width:16px;height:10px;border:1px solid #33211f;background:repeating-linear-gradient(45deg,rgba(255,141,125,.16) 0 1px,transparent 1px 4px);display:inline-block;border-radius:2px}
+  .tooltip{
+    position:absolute;z-index:20;pointer-events:none;min-width:190px;max-width:270px;
+    background:rgba(10,14,12,.97);border:1px solid var(--line-2);border-radius:11px;padding:11px 13px;
+    box-shadow:0 20px 40px -18px #000;opacity:0;transform:translateY(4px);transition:opacity .1s,transform .1s;
+  }
+  .tooltip.show{opacity:1;transform:none}
+  .tt-name{font-size:12.5px;font-weight:600;letter-spacing:-.01em;margin-bottom:7px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .tt-name .tt-mult{font-family:var(--mono);font-size:12px;color:var(--mint)}
+  .tt-row{display:flex;justify-content:space-between;gap:14px;font-size:11.5px;color:var(--muted);padding:2px 0}
+  .tt-row b{color:var(--text);font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
+  .tt-foot{margin-top:7px;padding-top:7px;border-top:1px solid var(--line);font-size:10.5px;color:var(--faint)}
+  .chart-note{display:flex;align-items:center;gap:9px;padding:2px 22px 16px;font-size:11.5px;color:var(--muted)}
+  .chart-note b{color:var(--text);font-weight:550}
+  .chart-note .spark{width:5px;height:5px;border-radius:50%;background:var(--mint);flex:none}
+
+  /* ---------- detail ---------- */
+  .detail{padding:19px 19px 20px;position:sticky;top:18px}
+  .detail-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .detail-name{font-size:18px;font-weight:620;letter-spacing:-.02em;line-height:1.2;margin:0}
+  .detail-id{font-family:var(--mono);font-size:10.5px;color:var(--faint);margin-top:4px}
+  .badge{font-size:10px;letter-spacing:.07em;text-transform:uppercase;font-weight:650;padding:3px 7px;border-radius:5px;border:1px solid var(--line-2);color:var(--muted);white-space:nowrap}
+  .badge.mint{color:var(--mint);border-color:rgba(124,245,177,.3);background:rgba(124,245,177,.06)}
+  .detail-hero{margin:18px 0 4px;display:flex;align-items:baseline;gap:10px}
+  .detail-mult{font-family:var(--mono);font-size:42px;line-height:1;letter-spacing:-.05em;font-weight:500}
+  .detail-mult-cap{font-size:11.5px;color:var(--muted);max-width:12ch;line-height:1.35}
+  .detail-hero-sub{font-size:12px;color:var(--muted);margin:8px 0 18px}
+  .detail-hero-sub b{color:var(--text);font-weight:550}
+  .metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+  .metric{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:rgba(0,0,0,.16)}
+  .metric-k{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .metric-v{font-family:var(--mono);font-size:15px;margin-top:3px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .split-bar{height:8px;border-radius:5px;overflow:hidden;display:flex;background:var(--line);margin:7px 0 6px}
+  .split-in{background:var(--mint)}
+  .split-out{background:var(--amber);opacity:.85}
+  .split-legend{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-bottom:16px}
+  .split-legend b{color:var(--text);font-family:var(--mono);font-weight:500}
+  .detail-section{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:650;margin:0 0 7px}
+  .price-rows{border-top:1px solid var(--line);margin-bottom:15px}
+  .price-row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+  .price-row b{color:var(--text);font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
+  .tag-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px}
+  .tag{font-size:10px;padding:2.5px 7px;border-radius:20px;border:1px solid var(--line-2);color:var(--muted);white-space:nowrap}
+  .tag.good{color:var(--mint);border-color:rgba(124,245,177,.24)}
+  .tag.warn{color:var(--amber);border-color:rgba(246,202,124,.24)}
+  .tag.bad{color:var(--coral);border-color:rgba(255,141,125,.24)}
+  .detail-note{font-size:11px;line-height:1.5;color:var(--faint);border-left:2px solid var(--line-2);padding-left:9px;margin:0 0 10px}
+  .detail-note b{color:var(--muted);font-weight:550}
+
+  .detail-desc{font-size:11.5px;color:var(--muted);line-height:1.55;margin:11px 0 0}
+  .cap-block{margin:15px 0 0}
+  .cap-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .cap-label{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);font-weight:650}
+  .cap-score{font-family:var(--mono);font-size:25px;letter-spacing:-.04em;line-height:1}
+  .cap-score span{font-size:11px;color:var(--faint);letter-spacing:0}
+  .cap-bar{display:flex;gap:2px;height:7px;border-radius:4px;overflow:hidden;margin-top:7px;background:rgba(255,255,255,.04)}
+  .cap-seg{height:100%;min-width:2px}
+  .aa-src{font-size:10.5px;color:var(--faint);margin:6px 0 0;line-height:1.45}
+  .aa-src a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line-2)}
+  .aa-src a:hover{color:var(--mint);border-color:var(--mint)}
+  .cap-legend i{width:6px;height:6px;border-radius:2px;display:inline-block;margin-right:4px}
+  .ret{display:inline-flex;align-items:center;font-family:var(--mono);font-size:9.5px;padding:1.5px 5px;border-radius:4px;border:1px solid var(--line-2);color:var(--muted);white-space:nowrap;line-height:1.3}
+  .ret.good{color:var(--mint);border-color:rgba(124,245,177,.25);background:rgba(124,245,177,.05)}
+  .ret.warn{color:var(--amber);border-color:rgba(246,202,124,.25);background:rgba(246,202,124,.05)}
+  .ret.bad{color:var(--coral);border-color:rgba(255,141,125,.25);background:rgba(255,141,125,.05)}
+  .cap-cell{display:flex;align-items:center;gap:6px;font-family:var(--mono);color:var(--text)}
+  .cap-meter{width:26px;height:3px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;flex:none}
+  .cap-meter i{display:block;height:100%;border-radius:2px;background:var(--mint)}
+
+  /* ---------- ladder ---------- */
+  .ladder{padding-bottom:14px}
+  .ladder-list{padding:12px 16px 0;display:flex;flex-direction:column;gap:3px}
+  .ladder-row{display:grid;grid-template-columns:18px minmax(0,1fr) 58px;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent;transition:background .12s}
+  .ladder-row:hover{background:rgba(255,255,255,.025)}
+  .ladder-row.selected{background:rgba(124,245,177,.05);border-color:rgba(124,245,177,.14)}
+  .ladder-rank{font-family:var(--mono);font-size:10px;color:var(--faint);text-align:right}
+  .ladder-body{min-width:0}
+  .ladder-name{font-size:11.5px;font-weight:520;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;justify-content:space-between;gap:8px}
+  .ladder-name .tk{font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:400;flex:none}
+  .ladder-track{height:5px;background:rgba(255,255,255,.045);border-radius:3px;margin-top:4px;overflow:hidden}
+  .ladder-fill{height:100%;border-radius:3px;transition:width .3s ease}
+  .ladder-mult{font-family:var(--mono);font-size:11px;text-align:right;font-variant-numeric:tabular-nums}
+  .ladder-foot{padding:12px 20px 2px;font-size:11px;color:var(--faint);display:flex;justify-content:space-between;gap:10px;align-items:center}
+
+  /* ---------- table ---------- */
+  .table-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 20px 12px}
+  .search{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:5px 9px;background:rgba(0,0,0,.2);color:var(--faint)}
+  .search input{appearance:none;border:0;background:transparent;color:var(--text);font-family:var(--sans);font-size:11.5px;outline:none;width:130px}
+  .search input::placeholder{color:var(--faint)}
+  .table-scroll{max-height:470px;overflow:auto}
+  table{width:100%;border-collapse:collapse;font-size:11.5px}
+  thead th{
+    position:sticky;top:0;z-index:2;background:#0e1210;text-align:left;font-size:11px;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--faint);font-weight:650;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none;
+  }
+  thead th:first-child{padding-left:20px}
+  thead th:last-child{padding-right:20px}
+  thead th:hover{color:var(--muted)}
+  thead th .arrow{color:var(--mint);margin-left:3px;font-size:9px}
+  tbody td{padding:7px 10px;border-bottom:1px solid rgba(29,37,33,.55);white-space:nowrap;color:var(--muted)}
+  tbody td:first-child{padding-left:20px}
+  tbody td:last-child{padding-right:20px}
+  tbody tr{cursor:pointer;transition:background .1s}
+  tbody tr:hover{background:rgba(255,255,255,.022)}
+  tbody tr.selected{background:rgba(124,245,177,.045)}
+  tbody tr.selected td:first-child{box-shadow:inset 2px 0 0 var(--mint)}
+  .m-name{color:var(--text);font-weight:520;display:flex;align-items:center;gap:7px}
+  .m-name .free-pill{font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mint);border:1px solid rgba(124,245,177,.25);padding:1px 5px;border-radius:4px;font-weight:600}
+  .m-name .trains{width:5px;height:5px;border-radius:50%;background:var(--amber);flex:none}
+  .td-num{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--text)}
+  .mult-pill{display:inline-block;font-family:var(--mono);font-size:11px;padding:1.5px 6px;border-radius:5px;background:rgba(255,255,255,.05);color:var(--text)}
+  .mult-pill.hi{background:rgba(124,245,177,.12);color:var(--mint)}
+  .mult-pill.lo{background:rgba(255,141,125,.1);color:var(--coral)}
+  .flags{display:flex;gap:4px;align-items:center}
+  .flag{width:15px;height:15px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;border:1px solid var(--line-2);color:var(--faint);font-family:var(--mono)}
+  .flag.z{color:var(--mint);border-color:rgba(124,245,177,.2)}
+  .flag.t{color:var(--amber);border-color:rgba(246,202,124,.2)}
+  .flag.r{color:var(--coral);border-color:rgba(255,141,125,.2)}
+  .flag.p{color:#9db8ff;border-color:rgba(157,184,255,.2)}
+
+  /* ---------- free strip ---------- */
+  .free-strip{margin-top:16px;padding:16px 20px;display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
+  .free-title{font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--faint);font-weight:650;flex:none}
+  .free-chip{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:11px;color:var(--muted)}
+  .free-chip b{color:var(--text);font-weight:520}
+  .free-chip span{font-family:var(--mono);font-size:10px;color:var(--faint)}
+  .free-note{margin-left:auto;font-size:10.5px;color:var(--faint);max-width:44ch;line-height:1.45}
+
+  /* ---------- footer ---------- */
+  footer{margin-top:34px;border-top:1px solid var(--line);padding-top:20px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:30px;font-size:11px;color:var(--faint);line-height:1.6}
+  footer h3{font-size:10px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:650}
+  footer p{margin:0 0 7px}
+  footer b{color:var(--muted);font-weight:550}
+  footer .mono{color:var(--muted)}
+  .foot-right{text-align:right}
+  .foot-right a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line-2)}
+  .foot-right a:hover{color:var(--mint);border-color:var(--mint)}
+
+  @media (max-width:1120px){
+    .workspace,.lower{grid-template-columns:1fr}
+    .detail{position:static}
+    .intro{grid-template-columns:1fr;gap:26px}
+    h1{max-width:22ch}
+  }
+  @media (max-width:720px){
+    .app{padding:16px 14px 50px}
+    .kpis{grid-template-columns:1fr 1fr}
+    .control{min-width:130px;flex:1}
+    .plan-switch{width:100%;justify-content:space-between}
+    .plan-btn{flex:1;justify-content:center}
+    footer{grid-template-columns:1fr}
+    .foot-right{text-align:left}
+    .free-note{margin-left:0}
+    .table-scroll{max-height:400px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+        <rect width="34" height="34" rx="9" fill="#101613" stroke="#243029"/>
+        <path d="M7 26V20.5H12.5V15.5H18.5V11H24V7.5" stroke="#7cf5b1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="24" cy="7.5" r="2" fill="#7cf5b1"/>
+        <circle cx="7" cy="26" r="1.4" fill="#f6ca7c"/>
+      </svg>
+      <div class="brand-txt">
+        <span class="brand-name">OpenCode Go · Value Atlas</span>
+        <span class="brand-sub"><span class="live-dot"></span>Live catalog data · 14 Dec 2026</span>
+      </div>
+    </div>
+    <div class="plan-switch" role="tablist" aria-label="Subscription plan">
+      <button class="plan-btn active" data-plan="go" role="tab" aria-selected="true">Go <span class="p">$10</span></button>
+      <button class="plan-btn" data-plan="plus" role="tab" aria-selected="false">Go Plus <span class="p">$40</span></button>
+      <button class="plan-btn" data-plan="teams" role="tab" aria-selected="false">Go Teams <span class="p">$20</span></button>
+    </div>
+  </header>
+
+  <section class="intro">
+    <div>
+      <p class="eyebrow">Subscription value map <span>· 27 paid · 4 free</span></p>
+      <h1>Your <span class="hl-amber" id="hero-price">$10</span> buys between <span class="hl" id="hero-min">$15</span> and <span class="hl" id="hero-max">$200</span> of usage.</h1>
+      <p class="lede">Every model on OpenCode Go draws from one shared allowance, but each carries its own monthly limit. This maps <b>real Go pricing, allowance, documented skills and Artificial Analysis intelligence scores</b> — so you can see which models stretch a subscription, which burn it, and the capability you get along the way.</p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <div class="workspace">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Cost vs. intelligence</h2>
+          <p class="card-sub">Cheaper per request or per token is better <span class="mono">→</span>; higher AA Intelligence Index is better <span class="mono">↑</span>. The staircase is the Pareto frontier.</p>
+        </div>
+        <div class="seg" role="group" aria-label="Y axis">
+          <button data-yaxis="capability" class="active">Capability</button>
+          <button data-yaxis="allowance">Allowance</button>
+        </div>
+      </div>
+
+      <div class="control-bar">
+        <div class="control">
+          <div class="control-top"><span class="control-label">Workload</span><span class="control-val" id="mix-val">80% in · 20% out</span></div>
+          <input type="range" id="mix" min="40" max="95" step="5" value="80" aria-label="Share of tokens that are input">
+        </div>
+        <div class="control">
+          <div class="control-top"><span class="control-label">Cache hits</span><span class="control-val" id="cache-val">0% of input</span></div>
+          <input type="range" id="cache" min="0" max="90" step="10" value="0" aria-label="Share of input tokens that are cache reads">
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="highctx">
+          <span class="track"></span> High-context pricing
+        </label>
+        <div class="control" style="min-width:0">
+          <div class="control-top"><span class="control-label">X axis</span></div>
+          <div class="seg" role="group" aria-label="X axis">
+            <button data-xaxis="request" class="active">$/req</button>
+            <button data-xaxis="token">$/1M</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-wrap" id="chart-wrap">
+        <svg id="chart" viewBox="0 0 800 470" role="img" aria-label="Scatter plot of blended price per million tokens against Artificial Analysis Intelligence Index, with the Pareto frontier and a free-tier lane"></svg>
+        <div class="tooltip" id="tooltip"></div>
+      </div>
+
+      <div class="chart-legend">
+        <div class="legend-item"><span class="grad-bar"></span> value multiple (low → high)</div>
+        <div class="legend-item"><span class="legend-swatch"></span> Pareto frontier</div>
+        <div class="legend-item"><span class="legend-hatch"></span> dominated region</div>
+        <div class="legend-item"><span class="dot" style="width:7px;height:7px;border-radius:50%;background:var(--mint);display:inline-block"></span> free tier · $0</div>
+        <div class="legend-item"><span class="dot" style="width:7px;height:7px;border-radius:50%;border:1px dashed #78857d;display:inline-block"></span> not rated</div>
+        <div class="legend-item">dot size = requests / 5h</div>
+      </div>
+      <div class="chart-note" id="chart-note"><span class="spark"></span><span></span></div>
+    </section>
+
+    <aside class="card detail" id="detail" aria-live="polite"></aside>
+  </div>
+
+  <div class="lower">
+    <section class="card ladder">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="ladder-title">Included tokens per month</h2>
+          <p class="card-sub" id="ladder-sub">Allowance ÷ blended price. More is more work for the same subscription.</p>
+        </div>
+        <div class="seg" role="group" aria-label="Ladder metric">
+          <button data-ladder="requests" class="active">Req / 5h</button>
+          <button data-ladder="tokens">Tokens</button>
+          <button data-ladder="eff">Cap / $</button>
+        </div>
+      </div>
+      <div class="ladder-list" id="ladder"></div>
+      <div class="ladder-foot"><span>Top 8 · paid models</span><span class="mono" id="ladder-plan">Go · $10</span></div>
+    </section>
+
+    <section class="card">
+      <div class="table-head">
+        <div>
+          <h2 class="card-title">All models</h2>
+          <p class="card-sub">Click any row to inspect it. Sort by any column.</p>
+        </div>
+        <label class="search">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><circle cx="5" cy="5" r="3.6" stroke="currentColor" stroke-width="1.2"/><path d="M7.8 7.8 10.5 10.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          <input type="search" id="search" placeholder="Filter models…" aria-label="Filter models">
+        </label>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="name">Model</th>
+              <th data-sort="cap">Capability</th>
+              <th data-sort="price">$/1M</th>
+              <th data-sort="allowance">Allowance</th>
+              <th data-sort="mult">Value</th>
+              <th data-sort="req">Req / 5h</th>
+              <th data-sort="context">Context</th>
+              <th>Data</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="card free-strip" id="free-strip">
+    <span class="free-title">Free models</span>
+    <div id="free-chips" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+    <p class="free-note">No allowance is consumed. Rated free models also join the capability frontier. Click one to inspect its skills and data terms.</p>
+  </section>
+
+  <footer>
+    <div>
+      <h3>How the numbers work</h3>
+      <p><b>AA Intelligence Index</b> is the Artificial Analysis Intelligence Index v5.0.2 (nine agentic, coding and knowledge evaluations), using each model's highest published effort. Scores were captured 14 Dec 2026 from artificialanalysis.ai. Models without a published score are marked <span class="mono">n/r</span> and excluded from the frontier; <span class="mono">≈</span> marks an approximate variant match. Skills chips are documented catalog attributes, not part of the score.</p>
+      <p><b>Monthly allowance</b> is the included usage for a model if it is the only model you use. All paid models share one allowance. The 5-hour limit is 20% of it; the weekly limit is 50%, resetting Monday 00:00 UTC.</p>
+      <p><b>Blended price</b> = input share × effective input price + output share × output price, where effective input = (1 − cache hits) × input + cache hits × cache-read price. <b>Included tokens</b> = allowance ÷ blended price. <b>Value multiple</b> = allowance ÷ plan price. High-context mode applies published over-threshold rates to all traffic.</p>
+      <p><b>Requests</b> use OpenCode's published average request profile per model (fresh input, cached input, output), billed at input, cache-read and output prices. The <b>5-hour estimate</b> comes from the Go console; 5h is 20% of the monthly allowance, so monthly requests = 5×. Free models are unmetered. The workload and cache sliders drive the token metrics only.</p>
+      <p><b>Free models</b> are plotted at $0 in their own lane and take part in the capability frontier; being unmetered, they are left out of the allowance view. <b>Retention</b> comes from the Go docs privacy table (0 days, 30/55 days, or Not ZDR), not the catalog's <span class="mono">zdr</span> flag. Decision and embedding models are excluded: they are billed at list price with a monthly limit equal to the plan price.</p>
+    </div>
+    <div class="foot-right">
+      <h3>Source</h3>
+      <p>OpenCode Go model catalog<br><a href="https://opencode.ai/inference/go/v1/models">opencode.ai/inference/go/v1/models</a><br>the <a href="https://opencode.ai/v2/docs/console/go/">Go usage docs</a><br>and <a href="https://artificialanalysis.ai/">Artificial Analysis</a> for intelligence scores.</p>
+      <p>Snapshot: 14 Dec 2026. Allowances and prices can change; re-fetch the catalog to refresh.</p>
+      <p class="mono" style="margin-top:12px">pareto-opencodego · index.html</p>
+    </div>
+  </footer>
+</div>
+
+<script>
+const MODELS = [{"id":"beam-contributor","name":"Beam Contributor","description":"Sparse mixture-of-experts reasoning model with 23B active parameters for coding and agentic workflows","free":true,"context":1048576,"maxOutput":131072,"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"tier":null,"allowance":null,"training":true,"limitedRegions":true,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["low","medium","high","xhigh","max"],"tools":true,"structured":true,"knowledge":"2026-06-30","openWeights":true,"releaseDate":"2026-12-01","inputModalities":["text"],"outputModalities":["text"],"retentionDays":30,"retentionNote":"30-day retention","dataUse":"trains","aaScore":null,"aaName":null,"aaSlug":null,"aaApprox":false,"reqProfile":{"input":800,"cached":65000,"output":250},"req5h":null,"req5hPlus":null,"req5hTeams":null,"goFresh":true,"goLimited":false,"goRegions":false},{"id":"claude-haiku-5-5","name":"Claude Haiku 5.5","description":"Fast Claude model for responsive assistance, classification, and lightweight agents","free":false,"context":1000000,"maxOutput":128000,"input":0.1,"output":0.5,"cacheRead":0.01,"cacheWrite":0.125,"tier":{"threshold":100000,"input":0.5,"output":2.5,"cacheRead":0.05,"cacheWrite":0.625},"allowance":{"go":15,"plus":60,"teams":20},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["low","medium","high","xhigh","max"],"tools":true,"structured":true,"knowledge":"2026-06","openWeights":false,"releaseDate":"2026-10-07","inputModalities":["image","pdf","text"],"outputModalities":["text"],"retentionDays":30,"retentionNote":"30-day retention","dataUse":null,"aaScore":37,"aaName":"Claude Haiku 5.5 Max","aaSlug":"claude-haiku-5-5","aaApprox":false,"reqProfile":{"input":1100,"cached":55000,"output":240},"req5h":3850,"req5hPlus":15380,"req5hTeams":5133,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"deepseek-v4-pro","name":"DeepSeek V4 Pro","description":"Flagship DeepSeek model for coding, reasoning, and agentic work","free":false,"context":1000000,"maxOutput":384000,"input":0.66,"output":1.98,"cacheRead":0.022,"cacheWrite":0,"tier":null,"allowance":{"go":15,"plus":60,"teams":20},"training":false,"limitedRegions":false,"multiplier":2,"multiplierNote":"Peak hours (Mon–Fri 01–04 & 06–10 UTC) cost ×2","reasoning":true,"efforts":["high","max"],"tools":true,"structured":true,"knowledge":"2025-05","openWeights":true,"releaseDate":"2026-04-24","inputModalities":["text"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention (ZDR agreement renewed monthly, valid through 31 Dec 2026)","dataUse":null,"aaScore":23,"aaName":"DeepSeek V4 Pro 0813 Max","aaSlug":"deepseek-v4-pro","aaApprox":true,"reqProfile":{"input":750,"cached":82000,"output":290},"req5h":1050,"req5hPlus":4200,"req5hTeams":1400,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"deepseek-v4.1-flash","name":"DeepSeek V4.1 Flash 1017","description":"October 17 update of DeepSeek V4.1 Flash with improved reasoning, coding, agentic tasks, and visual understanding","free":false,"context":1000000,"maxOutput":384000,"input":0.15,"output":0.6,"cacheRead":0.003,"cacheWrite":0,"tier":null,"allowance":{"go":100,"plus":200,"teams":105},"training":false,"limitedRegions":false,"multiplier":2,"multiplierNote":"Peak hours (Mon–Fri 01–04 & 06–10 UTC) cost ×2","reasoning":true,"efforts":["low","high","max"],"tools":true,"structured":true,"knowledge":"2025-05","openWeights":true,"releaseDate":"2026-10-17","inputModalities":["image","text"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention (ZDR agreement renewed monthly, valid through 31 Dec 2026)","dataUse":null,"aaScore":32,"aaName":"DeepSeek V4.1 Flash 1017 Max","aaSlug":"deepseek-v4-1-flash-1017","aaApprox":false,"reqProfile":{"input":410,"cached":71300,"output":310},"req5h":43330,"req5hPlus":86670,"req5hTeams":45500,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"gemini-4-argon","name":"Gemini 4 Argon","description":"Google's flagship reasoning model for complex software engineering, deep math and science, and long-horizon autonomous agents","free":false,"context":1048576,"maxOutput":65536,"input":4,"output":20,"cacheRead":0.2,"cacheWrite":0,"tier":null,"allowance":{"go":15,"plus":60,"teams":20},"training":true,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["low","medium","high"],"tools":true,"structured":true,"knowledge":"2026-03","openWeights":false,"releaseDate":"2026-10-13","inputModalities":["audio","image","pdf","text","video"],"outputModalities":["text"],"retentionDays":55,"retentionNote":"55-day retention","dataUse":null,"aaScore":51,"aaName":"Gemini 4 Argon High","aaSlug":"gemini-4-argon","aaApprox":false,"reqProfile":{"input":800,"cached":65000,"output":250},"req5h":220,"req5hPlus":880,"req5hTeams":293,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"glm-5.3","name":"GLM-5.3","description":"Flagship GLM model for long-horizon coding, agents, and complex project delivery","free":false,"context":1000000,"maxOutput":131072,"input":1.4,"output":4.4,"cacheRead":0.26,"cacheWrite":0,"tier":null,"allowance":{"go":200,"plus":400,"teams":205},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["low","high","max"],"tools":true,"structured":true,"knowledge":null,"openWeights":true,"releaseDate":"2026-08-14","inputModalities":["text"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":32,"aaName":"GLM-5.3 Max","aaSlug":"glm-5-3","aaApprox":false,"reqProfile":{"input":700,"cached":52000,"output":150},"req5h":2640,"req5hPlus":5280,"req5hTeams":2700,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"glm-5.3-flash","name":"GLM-5.3-Flash","description":"Native multimodal GLM model for efficient coding and long-horizon agent tasks","free":false,"context":1000000,"maxOutput":131072,"input":0.15,"output":0.5,"cacheRead":0.03,"cacheWrite":0,"tier":null,"allowance":{"go":60,"plus":180,"teams":65},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["low","high","max"],"tools":true,"structured":true,"knowledge":null,"openWeights":true,"releaseDate":"2026-08-26","inputModalities":["image","text","video"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":28,"aaName":"GLM-5.3-Flash Max","aaSlug":"glm-5-3-flash","aaApprox":false,"reqProfile":{"input":1000,"cached":55000,"output":200},"req5h":6320,"req5hPlus":18960,"req5hTeams":6847,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"glm-5.4","name":"GLM-5.4","description":"Multimodal GLM flagship model for coding, agents, and complex project delivery","free":false,"context":1000000,"maxOutput":131072,"input":1.4,"output":4.4,"cacheRead":0.26,"cacheWrite":0,"tier":null,"allowance":{"go":15,"plus":60,"teams":20},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["low","high","max"],"tools":true,"structured":true,"knowledge":null,"openWeights":false,"releaseDate":"2026-12-03","inputModalities":["image","pdf","text"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":42,"aaName":"GLM-5.4 Max","aaSlug":"glm-5-4","aaApprox":false,"reqProfile":{"input":700,"cached":52000,"output":150},"req5h":198,"req5hPlus":792,"req5hTeams":264,"goFresh":true,"goLimited":false,"goRegions":false},{"id":"gpt-5.6-luna","name":"GPT-5.6 Luna","description":"Cost-efficient GPT-5.6 model for fast, high-volume workloads","free":false,"context":1050000,"maxOutput":128000,"input":0.2,"output":1.2,"cacheRead":0.02,"cacheWrite":0.25,"tier":{"threshold":272000,"input":0.4,"output":1.8,"cacheRead":0.04,"cacheWrite":0.5},"allowance":{"go":15,"plus":60,"teams":20},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["none","low","medium","high","xhigh","max"],"tools":true,"structured":true,"knowledge":"2026-02-16","openWeights":false,"releaseDate":"2026-07-09","inputModalities":["image","pdf","text"],"outputModalities":["text"],"retentionDays":30,"retentionNote":"30-day retention","dataUse":null,"aaScore":24,"aaName":"GPT-5.6 Luna","aaSlug":"gpt-5-6-luna","aaApprox":true,"reqProfile":{"input":1000,"cached":50000,"output":220},"req5h":2050,"req5hPlus":8200,"req5hTeams":2733,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"gpt-6-luna","name":"GPT-6 Luna","description":"OpenAI's most efficient model for focused, high-volume tasks","free":false,"context":1050000,"maxOutput":128000,"input":0.1,"output":0.5,"cacheRead":0.01,"cacheWrite":0.125,"tier":{"threshold":272000,"input":0.2,"output":0.75,"cacheRead":0.02,"cacheWrite":0.25},"allowance":{"go":15,"plus":60,"teams":20},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["none","low","medium","high","xhigh","max"],"tools":true,"structured":true,"knowledge":"2026-05-18","openWeights":false,"releaseDate":"2026-09-22","inputModalities":["image","pdf","text"],"outputModalities":["text"],"retentionDays":30,"retentionNote":"30-day retention","dataUse":null,"aaScore":28,"aaName":"GPT-6 Luna Max","aaSlug":"gpt-6-luna","aaApprox":false,"reqProfile":{"input":1000,"cached":50000,"output":220},"req5h":4230,"req5hPlus":16920,"req5hTeams":5640,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"grok-4.7","name":"Grok 4.7","description":"xAI's frontier model for long-running agents, coding, knowledge work, and visual projects","free":false,"context":500000,"maxOutput":500000,"input":2,"output":6,"cacheRead":0.5,"cacheWrite":0,"tier":{"threshold":200000,"input":4,"output":12,"cacheRead":1,"cacheWrite":0},"allowance":{"go":15,"plus":60,"teams":20},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["low","medium","high","xhigh"],"tools":true,"structured":true,"knowledge":"2026-05","openWeights":false,"releaseDate":"2026-09-21","inputModalities":["image","text"],"outputModalities":["text"],"retentionDays":30,"retentionNote":"30-day retention","dataUse":null,"aaScore":35,"aaName":"Grok 4.7 Xhigh","aaSlug":"grok-4-7","aaApprox":false,"reqProfile":{"input":390,"cached":32500,"output":120},"req5h":169,"req5hPlus":676,"req5hTeams":225,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"hy4","name":"Hy4","description":"A next-generation multimodal productivity model with significantly enhanced Agent and complex task execution capabilities.","free":false,"context":1048576,"maxOutput":65536,"input":0.834,"output":2.501,"cacheRead":0.042,"cacheWrite":0,"tier":null,"allowance":{"go":60,"plus":240,"teams":65},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["none","high"],"tools":true,"structured":false,"knowledge":null,"openWeights":true,"releaseDate":"2026-11-04","inputModalities":["image","text"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":35,"aaName":"Tencent Hy4","aaSlug":"tencent-hy4","aaApprox":false,"reqProfile":{"input":830,"cached":71500,"output":295},"req5h":2710,"req5hPlus":10840,"req5hTeams":2936,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"hy4-flash","name":"Hy4 flash","description":"Tencent's lower-cost Hy4 tier for everyday agent and productivity tasks, with image understanding and a 1M-token context window.","free":false,"context":1048576,"maxOutput":65536,"input":0.07,"output":0.281,"cacheRead":0.003,"cacheWrite":0,"tier":null,"allowance":{"go":100,"plus":200,"teams":105},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["none","high"],"tools":true,"structured":true,"knowledge":null,"openWeights":true,"releaseDate":"2026-11-30","inputModalities":["image","text"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":24,"aaName":"Tencent Hy4 Flash","aaSlug":"tencent-hy4-flash","aaApprox":false,"reqProfile":{"input":410,"cached":71300,"output":310},"req5h":60700,"req5hPlus":121000,"req5hTeams":63700,"goFresh":true,"goLimited":false,"goRegions":false},{"id":"iceman-contributor-free","name":"Iceman Contributor Free","description":"Stealth model, free for a limited time","free":true,"context":262144,"maxOutput":131072,"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"tier":null,"allowance":null,"training":true,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":[],"tools":true,"structured":false,"knowledge":null,"openWeights":false,"releaseDate":"2026-10-24","inputModalities":["text"],"outputModalities":["text"],"retentionDays":null,"retentionNote":"Not ZDR","dataUse":"improves","aaScore":null,"aaName":null,"aaSlug":null,"aaApprox":false,"reqProfile":{"input":800,"cached":65000,"output":250},"req5h":null,"req5hPlus":null,"req5hTeams":null,"goFresh":false,"goLimited":true,"goRegions":false},{"id":"kimi-k3","name":"Kimi K3","description":"Multimodal Kimi model with 1M context and always-on thinking for long-horizon agent work","free":false,"context":1048576,"maxOutput":1048576,"input":3,"output":15,"cacheRead":0.3,"cacheWrite":3,"tier":null,"allowance":{"go":15,"plus":60,"teams":20},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["max"],"tools":true,"structured":true,"knowledge":null,"openWeights":true,"releaseDate":"2026-07-16","inputModalities":["image","text","video"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":null,"aaName":null,"aaSlug":null,"aaApprox":false,"reqProfile":{"input":1050,"cached":76500,"output":300},"req5h":110,"req5hPlus":440,"req5hTeams":147,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"kimi-k3.1-pro","name":"Kimi K3.1 Pro","description":"Multimodal Kimi model with a 1M-token context window and always-on reasoning, for coding, 3D creation and financial research","free":false,"context":1048576,"maxOutput":1048576,"input":2,"output":10,"cacheRead":0.2,"cacheWrite":2,"tier":null,"allowance":{"go":60,"plus":120,"teams":65},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["low","high","max"],"tools":true,"structured":true,"knowledge":null,"openWeights":true,"releaseDate":"2026-10-23","inputModalities":["image","text","video"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":47,"aaName":"Kimi K3.1 Pro","aaSlug":"kimi-k3-1-pro","aaApprox":false,"reqProfile":{"input":1050,"cached":76500,"output":300},"req5h":588,"req5hPlus":1176,"req5hTeams":637,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"longcat-2.5","name":"LongCat-2.5","description":"Meituan's multimodal reasoning model for long-horizon coding and agent tasks, with visual understanding and a 1M-token context window","free":false,"context":1000000,"maxOutput":262144,"input":0.3,"output":1.2,"cacheRead":0.006,"cacheWrite":0,"tier":null,"allowance":{"go":60,"plus":240,"teams":65},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":[],"tools":true,"structured":false,"knowledge":null,"openWeights":true,"releaseDate":"2026-11-02","inputModalities":["image","text"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":null,"aaName":null,"aaSlug":null,"aaApprox":false,"reqProfile":{"input":920,"cached":88900,"output":200},"req5h":11400,"req5hPlus":45600,"req5hTeams":12350,"goFresh":true,"goLimited":false,"goRegions":true},{"id":"mimo-v2.6-flash","name":"MiMo-V2.6-Flash","description":"MiMo Flash model for multimodal coding agents and long-context automation","free":false,"context":1048576,"maxOutput":131072,"input":0.14,"output":0.28,"cacheRead":0.0028,"cacheWrite":0,"tier":null,"allowance":{"go":60,"plus":120,"teams":65},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":[],"tools":true,"structured":false,"knowledge":null,"openWeights":true,"releaseDate":"2026-09-22","inputModalities":["audio","image","text","video"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":27,"aaName":"MiMo-V2.6-Flash","aaSlug":"mimo-v2-6-flash","aaApprox":false,"reqProfile":{"input":830,"cached":71500,"output":295},"req5h":30100,"req5hPlus":60200,"req5hTeams":32608,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"mimo-v2.6-pro","name":"MiMo-V2.6-Pro","description":"Stronger MiMo Pro tier for multimodal reasoning and coding-agent execution","free":false,"context":1048576,"maxOutput":131072,"input":0.435,"output":0.87,"cacheRead":0.003625,"cacheWrite":0,"tier":null,"allowance":{"go":15,"plus":60,"teams":20},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":[],"tools":true,"structured":false,"knowledge":null,"openWeights":true,"releaseDate":"2026-09-22","inputModalities":["audio","image","text","video"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":30,"aaName":"MiMo-V2.6-Pro","aaSlug":"mimo-v2-6-pro","aaApprox":false,"reqProfile":{"input":790,"cached":86000,"output":305},"req5h":3250,"req5hPlus":13000,"req5hTeams":4333,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"minimax-m3","name":"MiniMax-M3","description":"MiniMax multimodal coding model for long-context reasoning and agent tasks","free":false,"context":1000000,"maxOutput":131072,"input":0.3,"output":1.2,"cacheRead":0.06,"cacheWrite":0,"tier":{"threshold":512000,"input":0.6,"output":2.4,"cacheRead":0.12,"cacheWrite":0},"allowance":{"go":60,"plus":180,"teams":65},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":[],"tools":true,"structured":false,"knowledge":"2025-01","openWeights":true,"releaseDate":"2026-06-01","inputModalities":["image","text","video"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":19,"aaName":"MiniMax-M3","aaSlug":"minimax-m3","aaApprox":false,"reqProfile":{"input":510,"cached":56000,"output":190},"req5h":3200,"req5hPlus":9600,"req5hTeams":3467,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"minimax-m3.1-flash","name":"MiniMax M3.1 Flash","description":"Frontier multimodal coding model with 1M context window and tunable thinking depth","free":false,"context":1000000,"maxOutput":524288,"input":0.15,"output":0.6,"cacheRead":0.015,"cacheWrite":0,"tier":null,"allowance":{"go":20,"plus":80,"teams":25},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["low","medium","high","xhigh","max"],"tools":true,"structured":false,"knowledge":null,"openWeights":true,"releaseDate":"2026-10-19","inputModalities":["image","text","video"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":29,"aaName":"MiniMax-M3.1-Flash","aaSlug":"minimax-m3-1-flash","aaApprox":false,"reqProfile":{"input":500,"cached":49400,"output":360},"req5h":3880,"req5hPlus":15500,"req5hTeams":4850,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"minimax-m4","name":"MiniMax M4","description":"MiniMax flagship natively multimodal model for long-horizon coding and agentic tasks","free":false,"context":1000000,"maxOutput":262144,"input":0.8,"output":3.1,"cacheRead":0.05,"cacheWrite":0,"tier":null,"allowance":{"go":15,"plus":60,"teams":20},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["low","medium","high","xhigh","max"],"tools":true,"structured":false,"knowledge":null,"openWeights":false,"releaseDate":"2026-12-03","inputModalities":["image","text"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":47,"aaName":"MiniMax-M4 Max","aaSlug":"minimax-m4","aaApprox":false,"reqProfile":{"input":510,"cached":56000,"output":190},"req5h":790,"req5hPlus":3160,"req5hTeams":1053,"goFresh":true,"goLimited":false,"goRegions":false},{"id":"muse-ember-1.1-free","name":"Muse Ember 1.1 Free","description":"Muse Ember 1.1 is Meta's efficient reasoning model for agent work, free for a limited time","free":true,"context":1048576,"maxOutput":270000,"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"tier":null,"allowance":null,"training":true,"limitedRegions":true,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["minimal","low","medium","high","xhigh","max"],"tools":true,"structured":true,"knowledge":null,"openWeights":false,"releaseDate":"2026-12-09","inputModalities":["image","pdf","text","video"],"outputModalities":["text"],"retentionDays":30,"retentionNote":"30-day retention","dataUse":"none","aaScore":41,"aaName":"Muse Ember 1.1 Max","aaSlug":"muse-ember-1-1","aaApprox":false,"reqProfile":{"input":800,"cached":65000,"output":250},"req5h":null,"req5hPlus":null,"req5hTeams":null,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"muse-spark-1.2-contributor","name":"Muse Spark 1.2 Contributor","description":"Muse Spark 1.2 is a coding-focused update to Muse Spark 1.1 with improvements in code generation, complex debugging, codebase understanding, and end-to-end developer workflows.","free":false,"context":1048576,"maxOutput":131072,"input":0.1,"output":0.2,"cacheRead":0.002,"cacheWrite":0,"tier":null,"allowance":{"go":60,"plus":120,"teams":65},"training":true,"limitedRegions":true,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["minimal","low","medium","high","xhigh"],"tools":true,"structured":true,"knowledge":null,"openWeights":false,"releaseDate":"2026-08-05","inputModalities":["audio","image","pdf","text","video"],"outputModalities":["text"],"retentionDays":null,"retentionNote":"Not ZDR","dataUse":"trains","aaScore":null,"aaName":null,"aaSlug":null,"aaApprox":false,"reqProfile":{"input":620,"cached":71400,"output":300},"req5h":45300,"req5hPlus":90600,"req5hTeams":49075,"goFresh":false,"goLimited":false,"goRegions":true},{"id":"muse-spark-1.3-contributor","name":"Muse Spark 1.3 Contributor","description":"Muse Spark 1.3 is a multimodal reasoning model from Meta for coding and agentic workflows.","free":false,"context":1048576,"maxOutput":131072,"input":0.1,"output":0.2,"cacheRead":0.002,"cacheWrite":0,"tier":null,"allowance":{"go":60,"plus":120,"teams":65},"training":true,"limitedRegions":true,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["minimal","low","medium","high","xhigh"],"tools":true,"structured":true,"knowledge":null,"openWeights":false,"releaseDate":"2026-09-02","inputModalities":["audio","image","pdf","text","video"],"outputModalities":["text"],"retentionDays":null,"retentionNote":"Not ZDR","dataUse":"trains","aaScore":37,"aaName":"Muse Spark 1.3","aaSlug":"muse-spark-1-3","aaApprox":false,"reqProfile":{"input":620,"cached":71400,"output":300},"req5h":45300,"req5hPlus":90600,"req5hTeams":49075,"goFresh":false,"goLimited":false,"goRegions":true},{"id":"qwen3.7-plus","name":"Qwen3.7 Plus","description":"Multimodal reasoning model for visual analysis, planning, and tool use","free":false,"context":1000000,"maxOutput":65536,"input":0.4,"output":1.6,"cacheRead":0.04,"cacheWrite":0.5,"tier":{"threshold":256000,"input":1.2,"output":4.8,"cacheRead":0.12,"cacheWrite":1.5},"allowance":{"go":60,"plus":180,"teams":65},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":[],"tools":true,"structured":false,"knowledge":null,"openWeights":false,"releaseDate":"2026-06-02","inputModalities":["image","text","video"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":null,"aaName":null,"aaSlug":null,"aaApprox":false,"reqProfile":{"input":500,"cached":57000,"output":190},"req5h":4300,"req5hPlus":12900,"req5hTeams":4658,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"qwen3.8-flash","name":"Qwen3.8 Flash","description":"Qwen vision-language model for visual reasoning, documents, and agent tasks","free":false,"context":1000000,"maxOutput":131072,"input":0.15,"output":0.47,"cacheRead":0.016,"cacheWrite":0.2,"tier":null,"allowance":{"go":30,"plus":90,"teams":35},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["low","medium","xhigh"],"tools":true,"structured":true,"knowledge":null,"openWeights":false,"releaseDate":"2026-08-26","inputModalities":["image","text","video"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":28,"aaName":"Qwen3.8-Flash-Next","aaSlug":"qwen3-8-flash-next","aaApprox":true,"reqProfile":{"input":600,"cached":58000,"output":200},"req5h":5400,"req5hPlus":16200,"req5hTeams":6300,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"qwen3.8-max","name":"Qwen3.8 Max","description":"2.4-trillion-parameter multimodal flagship for coding, professional work, and long-horizon agentic workflows","free":false,"context":1000000,"maxOutput":131072,"input":2,"output":6,"cacheRead":0.25,"cacheWrite":2.5,"tier":null,"allowance":{"go":15,"plus":60,"teams":20},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["low","medium","xhigh"],"tools":true,"structured":true,"knowledge":null,"openWeights":false,"releaseDate":"2026-08-03","inputModalities":["image","text","video"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":34,"aaName":"Qwen3.8 Max (0902)","aaSlug":"qwen3-8-max","aaApprox":true,"reqProfile":{"input":420,"cached":66000,"output":200},"req5h":160,"req5hPlus":640,"req5hTeams":213,"goFresh":false,"goLimited":false,"goRegions":false},{"id":"qwen4-max","name":"Qwen4 Max","description":"Flagship multimodal model for coding, office productivity, frontend design, and complex agentic tasks","free":false,"context":1000000,"maxOutput":262144,"input":1.5,"output":4.5,"cacheRead":0.075,"cacheWrite":0,"tier":null,"allowance":{"go":15,"plus":60,"teams":20},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["low","high","xhigh"],"tools":true,"structured":true,"knowledge":null,"openWeights":false,"releaseDate":"2026-11-16","inputModalities":["image","text","video"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":43,"aaName":"Qwen4 Max","aaSlug":"qwen4-max","aaApprox":false,"reqProfile":{"input":420,"cached":66000,"output":200},"req5h":460,"req5hPlus":1840,"req5hTeams":613,"goFresh":true,"goLimited":false,"goRegions":false},{"id":"step-5","name":"Step 5","description":"StepFun's flagship model for agentic work, coding and professional tasks, with native text, image and video input and a 1M-token context window","free":false,"context":1000000,"maxOutput":65536,"input":1,"output":2.7,"cacheRead":0.1,"cacheWrite":0,"tier":null,"allowance":{"go":60,"plus":180,"teams":65},"training":false,"limitedRegions":false,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["low","medium","high","xhigh","max"],"tools":true,"structured":true,"knowledge":null,"openWeights":false,"releaseDate":"2026-12-01","inputModalities":["image","text","video"],"outputModalities":["text"],"retentionDays":0,"retentionNote":"0-day retention","dataUse":null,"aaScore":40,"aaName":"Step 5","aaSlug":"step-5","aaApprox":false,"reqProfile":{"input":1000,"cached":55000,"output":200},"req5h":1704,"req5hPlus":5100,"req5hTeams":1846,"goFresh":true,"goLimited":true,"goRegions":false},{"id":"subq-savant-1.4-free","name":"SubQ Savant 1.4 Free","description":"Subquadratic's long-context reasoning model that reads up to 4M tokens in one request, with tool calling, structured outputs, and image and PDF input","free":true,"context":4194304,"maxOutput":4194304,"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"tier":null,"allowance":null,"training":false,"limitedRegions":true,"multiplier":null,"multiplierNote":null,"reasoning":true,"efforts":["low","high","max"],"tools":true,"structured":true,"knowledge":null,"openWeights":false,"releaseDate":"2026-12-06","inputModalities":["image","pdf","text"],"outputModalities":["text"],"retentionDays":null,"retentionNote":"Not ZDR","dataUse":"none","aaScore":null,"aaName":null,"aaSlug":null,"aaApprox":false,"reqProfile":{"input":800,"cached":65000,"output":250},"req5h":null,"req5hPlus":null,"req5hTeams":null,"goFresh":true,"goLimited":true,"goRegions":false}];
+
+const PLANS = {
+  go:    { label: 'Go',       price: 10, key: 'go'    },
+  plus:  { label: 'Go Plus',  price: 40, key: 'plus'  },
+  teams: { label: 'Go Teams', price: 20, key: 'teams' }
+};
+
+const state = {
+  plan: 'go',
+  inShare: 0.8,
+  cache: 0,
+  highContext: false,
+  yAxis: 'capability',
+  xMode: 'request',
+  ladderMode: 'requests',
+  query: '',
+  selected: 'muse-spark-1.3-contributor',
+  sortKey: 'cap',
+  sortDir: 'desc',
+  hoverId: null
+};
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const paidModels = () => MODELS.filter(m => m.allowance);
+const freeModels = () => MODELS.filter(m => !m.allowance);
+
+const fmtPrice = n => n === 0 ? '$0' : '$' + (n < 0.01 ? n.toFixed(4) : n < 1 ? n.toFixed(3) : n.toFixed(2));
+const fmtMoney = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+const fmtTokens = n => !isFinite(n) ? '∞' : n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? Math.round(n / 1e6) + 'M' : Math.round(n / 1e3) + 'K';
+const fmtMult = n => Number.isNaN(n) ? '–' : !isFinite(n) ? '∞' : (n >= 10 || n % 1 === 0 ? Math.round(n) : n.toFixed(1)) + '×';
+const fmtTick = n => '$' + String(+n.toPrecision(2));
+const fmtCtx = n => n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 ? 2 : 0) + 'M' : Math.round(n / 1e3) + 'K';
+
+function priceOf(m) {
+  if (state.highContext && m.tier) return { input: m.tier.input, output: m.tier.output, cacheRead: m.tier.cacheRead, cacheWrite: m.tier.cacheWrite, high: true };
+  return { input: m.input, output: m.output, cacheRead: m.cacheRead, cacheWrite: m.cacheWrite, high: false };
+}
+function blended(m) {
+  const p = priceOf(m);
+  const inEff = (1 - state.cache) * p.input + state.cache * p.cacheRead;
+  return state.inShare * inEff + (1 - state.inShare) * p.output;
+}
+function allowanceOf(m) { return m.allowance ? m.allowance[PLANS[state.plan].key] : null; }
+function tokensOf(m) { const a = allowanceOf(m); return a == null ? Infinity : a / blended(m) * 1e6; }
+function multOf(m) { const a = allowanceOf(m); return a == null ? Infinity : a / PLANS[state.plan].price; }
+
+// OpenCode's average request profile (fresh input / cached input / output tokens), billed at the model's prices.
+function requestCost(m) {
+  const p = priceOf(m), r = m.reqProfile;
+  return (r.input * p.input + r.cached * p.cacheRead + r.output * p.output) / 1e6;
+}
+function requestTokens(m) { const r = m.reqProfile; return r.input + r.cached + r.output; }
+function requests5h(m) {
+  const a = allowanceOf(m);
+  if (a == null) return Infinity;
+  const published = state.plan === 'go' ? m.req5h : state.plan === 'plus' ? m.req5hPlus : m.req5hTeams;
+  return published ?? a * 0.2 / requestCost(m);
+}
+const requestsMonth = m => requests5h(m) * 5;
+const fmtReq = n => !isFinite(n) ? '∞' : n >= 1e6 ? (n/1e6).toFixed(1) + 'M' : n >= 1e3 ? (n/1e3).toFixed(1) + 'k' : String(Math.round(n));
+const fmtCost = n => n === 0 ? '$0' : '$' + (n >= 0.01 ? n.toFixed(3) : n.toPrecision(2));
+
+// Artificial Analysis Intelligence Index. null = not rated.
+const capability = m => m.aaScore == null ? null : m.aaScore;
+const AA_MAX = Math.max(...MODELS.filter(m => m.aaScore != null).map(m => m.aaScore));
+const AA_TOP = [...MODELS].filter(m => m.aaScore != null).sort((a,b) => b.aaScore - a.aaScore || (b.releaseDate || '').localeCompare(a.releaseDate || ''))[0];
+
+const retClass = m => m.retentionDays === 0 ? 'good' : m.retentionDays == null ? 'bad' : 'warn';
+const retShort = m => m.retentionDays === 0 ? '0d' : m.retentionDays == null ? 'Not ZDR' : m.retentionDays + 'd';
+
+function skillChips(m) {
+  const chips = [];
+  if (m.reasoning) chips.push('Reasoning' + ((m.efforts || []).length ? ' · ' + m.efforts.join('/') : ''));
+  if (m.tools) chips.push('Tools');
+  if (m.structured) chips.push('Structured output');
+  for (const [k, label] of [['image','Vision'],['video','Video'],['audio','Audio'],['pdf','PDF']]) if ((m.inputModalities || []).includes(k)) chips.push(label);
+  chips.push(fmtCtx(m.context) + ' context');
+  chips.push(fmtCtx(m.maxOutput) + ' output');
+  if (m.knowledge) chips.push('Knowledge ' + m.knowledge);
+  if (m.openWeights) chips.push('Open weights');
+  return chips;
+}
+
+function paretoRows(rows, valOf) {
+  const sorted = [...rows].sort((x, y) => x.p - y.p || valOf(y) - valOf(x));
+  let best = -Infinity;
+  const out = [];
+  for (const r of sorted) {
+    const v = valOf(r);
+    if (v > best) { out.push(r); best = v; }
+  }
+  return out;
+}
+
+/* ---------- color ---------- */
+function hex2rgb(h) { return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)]; }
+function rgb2hex(r) { return '#' + r.map(v => Math.round(v).toString(16).padStart(2,'0')).join(''); }
+function lerp(a,b,t){ return a + (b-a)*t; }
+function valueColor(v, lo, hi) {
+  const t = Math.max(0, Math.min(1, (v - lo) / ((hi - lo) || 1)));
+  const stops = [[0,'#ff8d7d'],[0.55,'#f6ca7c'],[1,'#7cf5b1']];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [t0,c0] = stops[i], [t1,c1] = stops[i+1];
+    if (t <= t1) {
+      const k = (t - t0) / (t1 - t0);
+      const a = hex2rgb(c0), b = hex2rgb(c1);
+      return rgb2hex([lerp(a[0],b[0],k), lerp(a[1],b[1],k), lerp(a[2],b[2],k)]);
+    }
+  }
+  return stops[stops.length-1][1];
+}
+
+/* ---------- chart ---------- */
+const CH = { w: 800, h: 470, t: 26, r: 30, b: 58, l: 66 };
+const chartAvail = () => Math.max(320, Math.min(800, wrap.clientWidth - 24));
+
+function renderChart() {
+  const svg = $('#chart');
+  const avail = chartAvail();
+  CH.w = avail;
+  CH.h = avail < 520 ? 372 : 470;
+  CH.t = 22;
+  CH.r = avail < 520 ? 18 : 30;
+  CH.b = 54;
+  CH.l = avail < 520 ? 52 : 66;
+  svg.setAttribute('viewBox', `0 0 ${CH.w} ${CH.h}`);
+  const compact = avail < 520;
+  const mode = state.yAxis;
+  const innerW = CH.w - CH.l - CH.r;
+  const innerH = CH.h - CH.t - CH.b;
+
+  const xVal = m => state.xMode === 'request' ? requestCost(m) : blended(m);
+  const rows = MODELS.map(m => ({ m, p: xVal(m), cap: capability(m), a: allowanceOf(m), mult: multOf(m), t: tokensOf(m) }));
+  const paid = rows.filter(r => r.a != null);
+  const rated = rows.filter(r => r.cap != null);
+  const hasFree = mode === 'capability';
+  const laneW = hasFree ? (compact ? 40 : 54) : 0;
+
+  const minP = Math.min(...paid.map(r => r.p));
+  const maxP = Math.max(...paid.map(r => r.p));
+  const x0 = state.xMode === 'request' ? minP * 0.78 : Math.max(0.03, minP * 0.78);
+  const x1 = maxP * 1.22;
+  const lx = Math.log;
+  const xS = p => {
+    if (p <= 0) return CH.l + laneW / 2;
+    const start = CH.l + laneW;
+    return start + (lx(p) - lx(x0)) / (lx(x1) - lx(x0)) * (CH.w - CH.r - start);
+  };
+
+  const valOf = r => mode === 'capability' ? r.cap : r.a;
+  const yMax = mode === 'capability'
+    ? Math.max(10, Math.ceil(Math.max(...rated.map(r => r.cap)) * 1.12 / 10) * 10)
+    : Math.max(...paid.map(r => r.a)) * 1.16;
+  const yS = v => CH.t + (1 - v / yMax) * innerH;
+
+  const xAll = (state.xMode === 'request'
+    ? [0.0001,0.0002,0.0005,0.001,0.002,0.005,0.01,0.02,0.05]
+    : [0.05,0.1,0.2,0.5,1,2,5,10,20]).filter(v => v >= x0 && v <= x1);
+  const xTicks = [];
+  for (const v of xAll) {
+    if (hasFree && xS(v) - (CH.l + laneW) < 24) continue;
+    if (!xTicks.length || xS(v) - xS(xTicks[xTicks.length-1]) > (compact ? 48 : 40)) xTicks.push(v);
+  }
+  const yAll = mode === 'capability'
+    ? [0,10,20,30,40,50,60,70,80,90,100].filter(v => v <= yMax)
+    : [0,15,20,30,60,100,200,400].filter(v => v <= yMax);
+  const yTicks = [];
+  for (const v of yAll) if (!yTicks.length || yS(yTicks[yTicks.length-1]) - yS(v) > 26) yTicks.push(v);
+
+  const frontierRows = mode === 'capability' ? rated : paid;
+  const front = paretoRows(frontierRows, valOf);
+  const parts = [];
+  parts.push(`<defs>
+    <pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="0" y2="7" stroke="rgba(255,141,125,.16)" stroke-width="1"/>
+    </pattern>
+  </defs>`);
+
+  // dominated region
+  if (front.length) {
+    const f = front;
+    let d = `M ${xS(f[0].p)} ${yS(0)} L ${xS(x1)} ${yS(0)} L ${xS(x1)} ${yS(valOf(f[f.length-1]))}`;
+    for (let i = f.length - 1; i >= 0; i--) {
+      d += ` L ${xS(f[i].p)} ${yS(valOf(f[i]))}`;
+      if (i > 0) d += ` L ${xS(f[i].p)} ${yS(valOf(f[i-1]))}`;
+    }
+    d += ' Z';
+    parts.push(`<path d="${d}" fill="url(#hatch)" opacity=".8"/>`);
+  }
+
+  // grid
+  for (const t of xTicks) parts.push(`<line class="gridline" x1="${xS(t)}" y1="${CH.t}" x2="${xS(t)}" y2="${CH.t+innerH}"/>`);
+  for (const t of yTicks) parts.push(`<line class="gridline" x1="${CH.l}" y1="${yS(t)}" x2="${CH.l+innerW}" y2="${yS(t)}"/>`);
+
+  // axes
+  parts.push(`<line x1="${CH.l}" y1="${CH.t+innerH}" x2="${CH.l+innerW}" y2="${CH.t+innerH}" stroke="#2a352f" stroke-width="1"/>`);
+  parts.push(`<line x1="${CH.l}" y1="${CH.t}" x2="${CH.l}" y2="${CH.t+innerH}" stroke="#2a352f" stroke-width="1"/>`);
+
+  const yLabel = mode === 'capability' ? v => String(v) : v => fmtMoney(v);
+  for (const t of xTicks) parts.push(`<text class="tick" x="${xS(t)}" y="${CH.t+innerH+18}" text-anchor="middle">${fmtTick(t)}</text>`);
+  for (const t of yTicks) parts.push(`<text class="tick" x="${CH.l-11}" y="${yS(t)+3.5}" text-anchor="end">${yLabel(t)}</text>`);
+
+  if (hasFree) {
+    const dx = CH.l + laneW;
+    parts.push(`<line x1="${dx}" y1="${CH.t}" x2="${dx}" y2="${CH.t+innerH}" stroke="#2a352f" stroke-dasharray="3 5"/>`);
+    parts.push(`<text class="tick" x="${CH.l+laneW/2}" y="${CH.t+innerH+18}" text-anchor="middle">free</text>`);
+  }
+
+  const xTitle = state.xMode === 'request'
+    ? (compact ? 'Cost / request · $' : 'Full blended cost per request · $ · cache-aware')
+    : (compact ? 'Blended price · $/1M' : 'Blended price · $ per 1M tokens');
+  parts.push(`<text class="axis-title" x="${CH.l}" y="${CH.h-14}">${xTitle}${hasFree ? ' · free at $0' : ''}</text>`);
+  parts.push(`<text class="axis-title" transform="translate(17 ${CH.t+innerH/2}) rotate(-90)" text-anchor="middle">${mode === 'capability' ? 'AA Intelligence Index · higher is better' : 'Monthly allowance · $'}</text>`);
+
+  // frontier staircase
+  if (front.length > 1) {
+    let d = `M ${xS(front[0].p)} ${yS(valOf(front[0]))}`;
+    for (let i = 1; i < front.length; i++) {
+      d += ` L ${xS(front[i].p)} ${yS(valOf(front[i-1]))} L ${xS(front[i].p)} ${yS(valOf(front[i]))}`;
+    }
+    parts.push(`<path class="frontier-line" d="${d}"/>`);
+  }
+
+  const loM = Math.min(...paid.map(r => r.mult));
+  const hiM = Math.max(...paid.map(r => r.mult));
+  const maxReq = Math.max(...paid.map(r => requests5h(r.m)));
+  const freeRows = rows.filter(r => r.a == null);
+  const unratedFree = freeRows.filter(r => r.cap == null);
+  const dotY = (r, x) => {
+    if (mode === 'capability') {
+      if (r.cap != null) return yS(r.cap);
+      if (r.a == null) return CH.t + innerH - 8 - unratedFree.findIndex(u => u.m.id === r.m.id) * 10;
+      return CH.t + innerH - 7;
+    }
+    return yS(r.a);
+  };
+
+  // dots (draw selected last)
+  const sorted = [...rows].sort((a,b) => (a.m.id === state.selected) - (b.m.id === state.selected));
+  for (const r of sorted) {
+    if (mode === 'allowance' && r.a == null) continue;
+    const sel = r.m.id === state.selected;
+    const free = r.a == null;
+    const unrated = r.cap == null;
+    const color = free ? '#7cf5b1' : valueColor(r.mult, loM, hiM);
+    const rad = (free ? 8 : 4.2 + 4.4 * Math.log10(1 + requests5h(r.m)) / Math.log10(1 + maxReq)) * (compact ? 0.85 : 1);
+    const x = xS(r.p), y = dotY(r, x);
+    parts.push(`<g class="dot" data-id="${r.m.id}" tabindex="0" role="button" aria-label="${esc(r.m.name)}: ${free ? 'free' : fmtPrice(r.p) + ' per million'}, ${unrated ? 'not rated by Artificial Analysis' : 'AA intelligence ' + r.cap}, ${esc(r.m.retentionNote)}">
+      <circle cx="${x}" cy="${y}" r="${rad + 7}" fill="transparent"/>
+      <circle class="main" cx="${x}" cy="${y}" r="${rad}" fill="${unrated ? 'transparent' : color}" fill-opacity="${unrated ? 0 : .88}" stroke="${sel ? '#ffffff' : unrated ? '#78857d' : '#090c0a'}" stroke-width="${sel ? 2.2 : unrated ? 1.2 : 1.4}" ${unrated || free ? 'stroke-dasharray="2 2"' : ''}/>
+      ${sel ? `<circle cx="${x}" cy="${y}" r="${rad + 4}" fill="none" stroke="${unrated ? '#78857d' : color}" stroke-opacity=".5" stroke-width="1"/>` : ''}
+    </g>`);
+  }
+
+  // labels: frontier + selected
+  const labelled = new Map();
+  for (const f of front) labelled.set(f.m.id, { m: f.m, p: f.p, v: valOf(f), strong: true });
+  const selRow = rows.find(r => r.m.id === state.selected);
+  if (selRow && (mode === 'capability' || selRow.a != null) && !labelled.has(selRow.m.id)) labelled.set(selRow.m.id, { m: selRow.m, p: selRow.p, v: selRow.cap ?? 0, strong: false });
+
+  const placedY = [];
+  const strongPts = front.map(f => ({ x: xS(f.p), y: yS(valOf(f)) }));
+  for (const { m, p, v, strong } of labelled.values()) {
+    const x = xS(p), y = strong ? yS(v) : dotY(rows.find(r => r.m.id === m.id), x);
+    if (!strong && strongPts.some(pt => Math.abs(pt.x - x) < 9 && Math.abs(pt.y - y) < 9)) continue;
+    const right = x < CH.l + innerW * 0.72;
+    let ly = y - 9;
+    while (placedY.some(q => Math.abs(q - ly) < 13)) ly += 15;
+    ly = Math.max(12, Math.min(CH.t + innerH - 4, ly));
+    placedY.push(ly);
+    parts.push(`<text class="dot-label ${strong ? '' : 'muted'}" x="${x + (right ? 11 : -11)}" y="${ly}" text-anchor="${right ? 'start' : 'end'}">${esc(m.name)}</text>`);
+  }
+
+  svg.innerHTML = parts.join('');
+}
+
+/* ---------- tooltip ---------- */
+const wrap = $('#chart-wrap');
+const tip = $('#tooltip');
+function showTip(m, ev) {
+  const a = allowanceOf(m);
+  const mult = multOf(m);
+  const t = tokensOf(m);
+  const cap = capability(m);
+  const free = a == null;
+  const skills = skillChips(m).slice(0, 4).join(' · ');
+  tip.innerHTML = `
+    <div class="tt-name"><span>${esc(m.name)}</span><span class="tt-mult">${fmtMult(mult)}</span></div>
+    <div class="tt-row"><span>AA intelligence</span><b>${cap == null ? 'Not rated' : cap}</b></div>
+    <div class="tt-row"><span>Cost / request</span><b>${fmtCost(requestCost(m))}</b></div>
+    <div class="tt-row"><span>Blended / 1M</span><b>${fmtPrice(blended(m))}</b></div>
+    <div class="tt-row"><span>${free ? 'Access' : 'Monthly allowance'}</span><b>${free ? 'Free · unmetered' : fmtMoney(a)}</b></div>
+    <div class="tt-row"><span>${free ? 'Retention' : 'Requests / 5h'}</span><b>${free ? esc(m.retentionNote) : fmtReq(requests5h(m))}</b></div>
+    <div class="tt-row"><span>Context</span><b>${fmtCtx(m.context)}</b></div>
+    <div class="tt-foot">${esc(skills)}</div>
+    <div class="tt-foot">${PLANS[state.plan].label} · ${fmtMoney(PLANS[state.plan].price)}/mo · click to inspect</div>`;
+  tip.classList.add('show');
+  positionTip(ev);
+}
+function positionTip(ev) {
+  if (!ev) return;
+  const r = wrap.getBoundingClientRect();
+  const x = Math.min(r.width - 285, Math.max(8, ev.clientX - r.left + 18));
+  const y = Math.min(r.height - 200, Math.max(8, ev.clientY - r.top - 20));
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+function hideTip() { tip.classList.remove('show'); }
+
+wrap.addEventListener('mouseover', e => {
+  const g = e.target.closest('.dot');
+  if (!g) return;
+  const m = MODELS.find(x => x.id === g.dataset.id);
+  if (!m) return;
+  state.hoverId = m.id;
+  showTip(m, e);
+});
+wrap.addEventListener('mousemove', e => {
+  if (state.hoverId) positionTip(e);
+});
+wrap.addEventListener('mouseout', e => {
+  const g = e.target.closest('.dot');
+  if (!g) return;
+  if (g.contains(e.relatedTarget)) return;
+  state.hoverId = null;
+  hideTip();
+});
+wrap.addEventListener('click', e => {
+  const g = e.target.closest('.dot');
+  if (!g) return;
+  select(g.dataset.id);
+});
+wrap.addEventListener('keydown', e => {
+  const g = e.target.closest('.dot');
+  if (!g) return;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(g.dataset.id); }
+});
+wrap.addEventListener('focusin', e => {
+  const g = e.target.closest('.dot');
+  if (!g) return;
+  const m = MODELS.find(x => x.id === g.dataset.id);
+  if (!m) return;
+  state.hoverId = m.id;
+  const r = g.getBoundingClientRect();
+  showTip(m, { clientX: r.left + r.width / 2, clientY: r.top });
+});
+wrap.addEventListener('focusout', () => { state.hoverId = null; hideTip(); });
+
+/* ---------- selection ---------- */
+function select(id) {
+  state.selected = id;
+  state.hoverId = null;
+  hideTip();
+  renderAll();
+  const el = document.querySelector(`#detail`);
+  if (el && window.innerWidth < 1120) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/* ---------- KPI ---------- */
+function renderKpis() {
+  const rows = paidModels();
+  const top = AA_TOP;
+  const best = rows.reduce((a,b) => multOf(b) > multOf(a) ? b : a);
+  const cheap = rows.reduce((a,b) => requestCost(b) < requestCost(a) ? b : a);
+  const most = rows.reduce((a,b) => requests5h(b) > requests5h(a) ? b : a);
+  const mults = rows.map(multOf).sort((a,b) => a - b);
+  const lo = mults[0], hi = mults[mults.length - 1];
+
+  $('#kpis').innerHTML = `
+    <div class="kpi">
+      <div class="kpi-label">Highest AA score</div>
+      <div class="kpi-val" style="color:var(--mint)">${capability(top)}</div>
+      <div class="kpi-model"><b>${esc(top.name)}</b>${top.free ? ' · free' : ''}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Best value</div>
+      <div class="kpi-val" style="color:var(--amber)">${fmtMult(multOf(best))}</div>
+      <div class="kpi-model"><b>${esc(best.name)}</b> · ${fmtMoney(allowanceOf(best))} allowance</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Most requests · 5h</div>
+      <div class="kpi-val small">${fmtReq(requests5h(most))}</div>
+      <div class="kpi-model"><b>${esc(most.name)}</b> · ${fmtPrice(blended(most))}/M</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Cheapest request</div>
+      <div class="kpi-val small">${fmtCost(requestCost(cheap))}</div>
+      <div class="kpi-model"><b>${esc(cheap.name)}</b> · ${fmtMoney(allowanceOf(cheap))} allowance</div>
+    </div>
+    ${renderTierBar(lo, hi)}`;
+}
+
+function renderTierBar(lo, hi) {
+  const buckets = new Map();
+  for (const m of paidModels()) {
+    const a = allowanceOf(m);
+    if (!buckets.has(a)) buckets.set(a, []);
+    buckets.get(a).push(m);
+  }
+  const tiers = [...buckets.entries()].sort((a,b) => a[0] - b[0]);
+  return `<div class="kpi wide">
+    <div class="kpi-label">Allowance ladder · ${PLANS[state.plan].label}</div>
+    <div class="tier-bar">${tiers.map(([a, ms]) => `<div class="tier-seg" style="flex-grow:${ms.length};background:${valueColor(a / PLANS[state.plan].price, lo, hi)};opacity:.9" title="${fmtMoney(a)} · ${ms.length} model${ms.length>1?'s':''}"></div>`).join('')}</div>
+    <div class="tier-legend">${tiers.map(([a, ms]) => `<span><span class="dot" style="background:${valueColor(a / PLANS[state.plan].price, lo, hi)}"></span><b>${fmtMoney(a)}</b> ×${ms.length}</span>`).join('')}</div>
+  </div>`;
+}
+
+/* ---------- detail ---------- */
+function renderDetail() {
+  const m = MODELS.find(x => x.id === state.selected) || MODELS[0];
+  const el = $('#detail');
+  if (!m) { el.innerHTML = ''; return; }
+  const isFree = !m.allowance;
+  const p = priceOf(m);
+  const a = allowanceOf(m);
+  const mult = multOf(m);
+  const t = tokensOf(m);
+  const cap = capability(m);
+  const mults = paidModels().map(multOf);
+  const color = isFree ? 'var(--mint)' : valueColor(mult, Math.min(...mults), Math.max(...mults));
+
+  const tags = [];
+  tags.push(`<span class="tag ${retClass(m)}">${esc(m.retentionNote)}</span>`);
+  if (m.dataUse === 'trains') tags.push('<span class="tag bad">trains on data</span>');
+  else if (m.dataUse === 'improves') tags.push('<span class="tag warn">improves on data</span>');
+  else if (m.dataUse === 'none') tags.push('<span class="tag good">no training</span>');
+  if (m.limitedRegions) tags.push('<span class="tag warn">limited regions</span>');
+  if (m.goFresh) tags.push('<span class="tag good">new on Go</span>');
+  if (m.goLimited) tags.push('<span class="tag">limited time</span>');
+  if (m.multiplier) tags.push(`<span class="tag warn">peak ×${m.multiplier}</span>`);
+  if (m.tier) tags.push(`<span class="tag">tier &gt; ${fmtCtx(m.tier.threshold)}</span>`);
+
+  const priceRows = [
+    ['Input', fmtPrice(p.input)],
+    ['Output', fmtPrice(p.output)],
+    ['Cache read', fmtPrice(p.cacheRead)],
+    ['Cache write', fmtPrice(p.cacheWrite)]
+  ].map(([k,v]) => `<div class="price-row"><span>${k} <span style="color:var(--faint)">/ 1M tokens</span></span><b>${v}</b></div>`).join('');
+
+  const inTok = isFree ? 0 : t * state.inShare;
+  const outTok = isFree ? 0 : t * (1 - state.inShare);
+
+  el.innerHTML = `
+    <div class="detail-top">
+      <div>
+        <h2 class="detail-name">${esc(m.name)}</h2>
+        <div class="detail-id">opencode-go/${esc(m.id)}</div>
+      </div>
+      <span class="badge ${isFree ? 'mint' : ''}">${isFree ? 'Free' : PLANS[state.plan].label}</span>
+    </div>
+    ${m.description ? `<p class="detail-desc">${esc(m.description)}</p>` : ''}
+
+    <div class="cap-block">
+      <div class="cap-top">
+        <span class="cap-label">AA Intelligence Index</span>
+        ${cap == null
+          ? '<span class="cap-score" style="color:var(--faint);font-size:14px;letter-spacing:0">Not rated</span>'
+          : `<span class="cap-score" style="color:var(--mint)">${cap}</span>`}
+      </div>
+      ${cap == null
+        ? '<p class="aa-src">Artificial Analysis has no intelligence score published for this model yet.</p>'
+        : `<div class="cap-bar"><div class="cap-seg" style="width:${Math.max(3, cap / AA_MAX * 100)}%;background:var(--mint)"></div></div>
+           <div class="aa-src">${esc(m.aaName)}${m.aaApprox ? ' · approximate variant match' : ''} · <a href="https://artificialanalysis.ai/models/${esc(m.aaSlug)}" target="_blank" rel="noopener">artificialanalysis.ai ↗</a></div>`}
+    </div>
+
+    <div class="metric-grid">
+      <div class="metric"><div class="metric-k">Allowance</div><div class="metric-v">${isFree ? 'Free' : fmtMoney(a)}</div></div>
+      <div class="metric"><div class="metric-k">Blended / 1M</div><div class="metric-v">${fmtPrice(blended(m))}</div></div>
+      <div class="metric"><div class="metric-k">Included tokens</div><div class="metric-v">${isFree ? '∞' : fmtTokens(t)}</div></div>
+      <div class="metric"><div class="metric-k">Max output</div><div class="metric-v">${fmtCtx(m.maxOutput)}</div></div>
+    </div>
+
+    <div class="detail-section">Skills</div>
+    <div class="tag-row">${skillChips(m).map(x => `<span class="tag">${esc(x)}</span>`).join('')}</div>
+
+    <div class="detail-section">Average request · OpenCode profile</div>
+    <div class="split-legend"><span>fresh <b>${m.reqProfile.input}</b></span><span>cached <b>${fmtCtx(m.reqProfile.cached)}</b></span><span>output <b>${m.reqProfile.output}</b></span></div>
+    <div class="price-rows" style="margin-top:0">
+      <div class="price-row"><span>Fresh input × ${fmtPrice(p.input)}/M</span><b>${fmtCost(m.reqProfile.input * p.input / 1e6)}</b></div>
+      <div class="price-row"><span>Cached input × ${fmtPrice(p.cacheRead)}/M</span><b>${fmtCost(m.reqProfile.cached * p.cacheRead / 1e6)}</b></div>
+      <div class="price-row"><span>Output × ${fmtPrice(p.output)}/M</span><b>${fmtCost(m.reqProfile.output * p.output / 1e6)}</b></div>
+      <div class="price-row"><span>Full blended cost / request</span><b>${fmtCost(requestCost(m))}</b></div>
+    </div>
+    <div class="metric-grid" style="margin-top:10px">
+      <div class="metric"><div class="metric-k">Requests / 5h</div><div class="metric-v">${fmtReq(requests5h(m))}</div></div>
+      <div class="metric"><div class="metric-k">Requests / month</div><div class="metric-v">${fmtReq(requestsMonth(m))}</div></div>
+    </div>
+
+    <div class="detail-hero" style="margin-top:2px">
+      <div class="detail-mult" style="color:${color}">${fmtMult(mult)}</div>
+      <div class="detail-mult-cap">${isFree ? 'unmetered · no allowance used' : 'of usage per $1 of subscription'}</div>
+    </div>
+    <p class="detail-hero-sub">You pay <b>${fmtMoney(PLANS[state.plan].price)}</b>${state.plan === 'teams' ? ' per member' : ''}; using only this model, that would give you <b>${isFree ? 'unmetered usage' : fmtMoney(a)}</b> of it.</p>
+
+    ${isFree ? `<p class="detail-note">Free model: it does not draw from the paid allowance.</p>` : `
+      <div class="detail-section">Allowance split at this workload</div>
+      <div class="split-bar">
+        <div class="split-in" style="width:${state.inShare * 100}%"></div>
+        <div class="split-out" style="width:${(1 - state.inShare) * 100}%"></div>
+      </div>
+      <div class="split-legend"><span>input <b>${fmtTokens(inTok)}</b></span><span>output <b>${fmtTokens(outTok)}</b></span></div>`}
+
+    <div class="detail-section">Token prices · ${p.high ? 'high-context rates' : 'standard rates'}</div>
+    <div class="price-rows">${priceRows}</div>
+
+    <div class="tag-row">${tags.join('')}</div>
+    ${m.retentionDays === 0 && /deepseek/.test(m.id) ? `<p class="detail-note"><b>Retention caveat:</b> the ZDR agreement is renewed monthly and is valid through 31 Dec 2026.</p>` : ''}
+    ${m.tier ? `<p class="detail-note"><b>Tiered pricing:</b> above ${fmtCtx(m.tier.threshold)} context, input rises to ${fmtPrice(m.tier.input)} and output to ${fmtPrice(m.tier.output)} per 1M.</p>` : ''}
+    ${m.multiplierNote ? `<p class="detail-note"><b>Peak pricing:</b> ${esc(m.multiplierNote)}.</p>` : ''}
+    <p class="detail-note" style="margin-bottom:0">${isFree ? 'Unmetered on Go: no 5-hour or weekly allowance applies.' : `Allowance is shared across all Go models. 5-hour cap: ${fmtMoney(a * 0.2)} · weekly cap: ${fmtMoney(a * 0.5)}.`}</p>`;
+}
+
+/* ---------- ladder ---------- */
+function renderLadder() {
+  const mode = state.ladderMode;
+  const rows = paidModels().map(m => {
+    const cap = capability(m);
+    return { m, req: requests5h(m), t: tokensOf(m), mult: multOf(m), a: allowanceOf(m), cap, eff: cap == null ? null : cap / blended(m) };
+  }).filter(r => mode !== 'eff' || r.eff != null);
+  const key = mode === 'requests' ? 'req' : mode === 'tokens' ? 't' : 'eff';
+  rows.sort((x,y) => y[key] - x[key]);
+  const top = rows.slice(0, 8);
+  const max = top[0]?.[key] || 1;
+  const lo = Math.min(...paidModels().map(multOf));
+  const hi = Math.max(...paidModels().map(multOf));
+  $('#ladder-title').textContent = mode === 'requests' ? 'Requests per 5 hours' : mode === 'tokens' ? 'Included tokens per month' : 'Capability per dollar';
+  $('#ladder-sub').textContent = mode === 'requests'
+    ? "OpenCode's average request profile, billed with fresh input, cached input and output prices."
+    : mode === 'tokens'
+      ? 'Allowance ÷ blended price. More is more work for the same subscription.'
+      : 'AA capability per $/1M of blended price. Higher = more capability for the burn.';
+  $('#ladder').innerHTML = top.map((r, i) => {
+    const c = valueColor(r.mult, lo, hi);
+    const val = mode === 'requests' ? fmtReq(r.req) + ' req' : mode === 'tokens' ? fmtTokens(r.t) : `${r.cap} AA`;
+    const right = mode === 'eff' ? `${Math.round(r.eff)}/$` : mode === 'requests' ? `${r.cap ?? 'n/r'} AA` : fmtMult(r.mult);
+    const frac = mode === 'requests' ? Math.sqrt(r[key] / max) : r[key] / max;
+    return `<div class="ladder-row ${r.m.id === state.selected ? 'selected' : ''}" data-id="${r.m.id}" tabindex="0" role="button" aria-label="Inspect ${esc(r.m.name)}">
+      <div class="ladder-rank">${String(i+1).padStart(2,'0')}</div>
+      <div class="ladder-body">
+        <div class="ladder-name"><span>${esc(r.m.name)}</span><span class="tk">${val}</span></div>
+        <div class="ladder-track"><div class="ladder-fill" style="width:${Math.max(2, frac * 100)}%;background:${c};opacity:.85"></div></div>
+      </div>
+      <div class="ladder-mult" style="color:${mode === 'requests' ? 'var(--muted)' : c}">${right}</div>
+    </div>`;
+  }).join('');
+  $('#ladder-plan').textContent = `${PLANS[state.plan].label} · ${fmtMoney(PLANS[state.plan].price)}`;
+}
+
+/* ---------- table ---------- */
+function sortVal(m, key) {
+  switch (key) {
+    case 'name': return m.name.toLowerCase();
+    case 'cap': return capability(m) ?? -1;
+    case 'price': return m.allowance ? blended(m) : 0;
+    case 'allowance': return m.allowance ? allowanceOf(m) : -1;
+    case 'mult': return m.allowance ? multOf(m) : Infinity;
+    case 'tokens': return tokensOf(m);
+    case 'req': return requests5h(m);
+    case 'context': return m.context;
+    default: return 0;
+  }
+}
+function renderTable() {
+  const q = state.query.trim().toLowerCase();
+  let rows = MODELS.filter(m => !q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q));
+  rows.sort((a,b) => {
+    const va = sortVal(a, state.sortKey), vb = sortVal(b, state.sortKey);
+    const cmp = typeof va === 'string' ? va.localeCompare(vb) : va - vb;
+    return state.sortDir === 'asc' ? cmp : -cmp;
+  });
+
+  const lo = Math.min(...paidModels().map(multOf));
+  const hi = Math.max(...paidModels().map(multOf));
+
+  $('#tbody').innerHTML = rows.map(m => {
+    const isFree = !m.allowance;
+    const mult = multOf(m);
+    const c = isFree ? 'var(--mint)' : valueColor(mult, lo, hi);
+    const multClass = isFree ? 'hi' : mult >= hi * 0.75 ? 'hi' : mult <= lo * 1.25 ? 'lo' : '';
+    const cap = capability(m);
+    const dataFlags = [
+      `<span class="ret ${retClass(m)}" title="${esc(m.retentionNote)}">${retShort(m)}</span>`,
+      m.dataUse === 'trains' ? '<span class="trains" title="Trains on request data"></span>' : m.dataUse === 'improves' ? '<span class="trains" title="Uses request data to improve the model"></span>' : '',
+      m.limitedRegions ? '<span class="flag r" title="Limited regions">R</span>' : '',
+      m.multiplier ? '<span class="flag p" title="Peak-hour multiplier">P</span>' : ''
+    ].join('');
+    return `<tr data-id="${m.id}" class="${m.id === state.selected ? 'selected' : ''}" tabindex="0">
+      <td><span class="m-name">${esc(m.name)}${isFree ? '<span class="free-pill">free</span>' : ''}</span></td>
+      <td>${cap == null ? '<span style="color:var(--faint)">n/r</span>' : `<span class="cap-cell">${cap}<span class="cap-meter"><i style="width:${cap / AA_MAX * 100}%"></i></span></span>`}</td>
+      <td class="td-num">${fmtPrice(blended(m))}</td>
+      <td class="td-num">${isFree ? 'Free' : fmtMoney(allowanceOf(m))}</td>
+      <td><span class="mult-pill ${multClass}" style="${isFree ? '' : `color:${c}`}">${fmtMult(mult)}</span></td>
+      <td class="td-num">${isFree ? '∞' : fmtReq(requests5h(m))}</td>
+      <td class="td-num" style="color:var(--muted)">${fmtCtx(m.context)}</td>
+      <td><span class="flags">${dataFlags}</span></td>
+    </tr>`;
+  }).join('');
+
+  document.querySelectorAll('thead th[data-sort]').forEach(th => {
+    const active = th.dataset.sort === state.sortKey;
+    th.innerHTML = th.textContent.replace(/[ ▲▼]+$/, '') + (active ? `<span class="arrow">${state.sortDir === 'asc' ? '▲' : '▼'}</span>` : '');
+  });
+}
+
+/* ---------- free strip ---------- */
+function renderFree() {
+  $('#free-chips').innerHTML = freeModels().map(m => `
+    <div class="free-chip" data-id="${m.id}" tabindex="0" role="button" title="${esc(m.retentionNote)}">
+      <b>${esc(m.name)}</b><span>${capability(m) == null ? 'n/r' : capability(m) + ' AA'} · ${fmtCtx(m.context)} ctx · ${retShort(m)}</span>
+    </div>`).join('');
+}
+
+/* ---------- headline ---------- */
+function renderHeadline() {
+  const rows = paidModels();
+  const as = rows.map(allowanceOf);
+  $('#hero-price').textContent = fmtMoney(PLANS[state.plan].price);
+  $('#hero-min').textContent = fmtMoney(Math.min(...as));
+  $('#hero-max').textContent = fmtMoney(Math.max(...as));
+}
+
+/* ---------- note ---------- */
+function renderNote() {
+  const paid = paidModels();
+  const el = $('#chart-note span:last-child');
+  if (state.yAxis === 'capability') {
+    const rated = MODELS.filter(m => capability(m) != null);
+    const rows = rated.map(m => ({ m, p: blended(m), cap: capability(m), a: allowanceOf(m) }));
+    const front = paretoRows(rows, r => r.cap);
+    const free = freeModels().filter(m => capability(m) != null).sort((a,b) => capability(b) - capability(a))[0];
+    const beaten = paid.filter(m => capability(m) != null && capability(m) < capability(free)).length;
+    const topPaid = [...paid].filter(m => capability(m) != null).sort((a,b) => capability(b) - capability(a) || (b.releaseDate || '').localeCompare(a.releaseDate || ''))[0];
+    const bestReq = paid.reduce((a,b) => requests5h(b) > requests5h(a) ? b : a);
+    el.innerHTML = `<b>${front.length} of ${rated.length}</b> rated models are Pareto-optimal on cost vs AA intelligence. Best free model <b>${esc(free.name)}</b> scores ${capability(free)} at $0 and beats ${beaten} paid models; the frontier peaks at <b>${esc(topPaid.name)}</b> (${capability(topPaid)}). Most requests: <b>${esc(bestReq.name)}</b> at ${fmtReq(requests5h(bestReq))} / 5h. ${MODELS.length - rated.length} models are not rated by AA.`;
+  } else {
+    const rows = paid.map(m => ({ m, p: blended(m), a: allowanceOf(m) }));
+    const front = paretoRows(rows, r => r.a);
+    const best = paid.reduce((a,b) => tokensOf(b) > tokensOf(a) ? b : a);
+    el.innerHTML = `<b>${front.length} of ${paid.length}</b> paid models are Pareto-optimal on price vs allowance at this workload. <b>${esc(best.name)}</b> stretches the allowance furthest (${fmtTokens(tokensOf(best))} tokens); the frontier's top step is <b>${esc(front[front.length-1].m.name)}</b> at ${fmtMoney(front[front.length-1].a)}. Free models are unmetered and only shown on the capability view.`;
+  }
+}
+
+/* ---------- render ---------- */
+function renderAll() {
+  renderHeadline();
+  renderKpis();
+  renderChart();
+  renderDetail();
+  renderLadder();
+  renderTable();
+  renderNote();
+}
+
+/* ---------- events ---------- */
+document.querySelectorAll('.plan-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    state.plan = b.dataset.plan;
+    document.querySelectorAll('.plan-btn').forEach(x => {
+      const on = x === b;
+      x.classList.toggle('active', on);
+      x.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    renderAll();
+  });
+});
+document.querySelectorAll('[data-yaxis]').forEach(b => {
+  b.addEventListener('click', () => {
+    state.yAxis = b.dataset.yaxis;
+    document.querySelectorAll('[data-yaxis]').forEach(x => x.classList.toggle('active', x === b));
+    renderChart();
+    renderNote();
+  });
+});
+$('#mix').addEventListener('input', e => {
+  state.inShare = +e.target.value / 100;
+  $('#mix-val').textContent = `${e.target.value}% in · ${100 - e.target.value}% out`;
+  renderAll();
+});
+$('#cache').addEventListener('input', e => {
+  state.cache = +e.target.value / 100;
+  $('#cache-val').textContent = `${e.target.value}% of input`;
+  renderAll();
+});
+$('#highctx').addEventListener('change', e => {
+  state.highContext = e.target.checked;
+  renderAll();
+});
+$('#search').addEventListener('input', e => {
+  state.query = e.target.value;
+  renderTable();
+});
+document.querySelectorAll('thead th[data-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const k = th.dataset.sort;
+    if (state.sortKey === k) state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+    else { state.sortKey = k; state.sortDir = k === 'name' ? 'asc' : 'desc'; }
+    renderTable();
+  });
+});
+$('#tbody').addEventListener('click', e => {
+  const tr = e.target.closest('tr');
+  if (tr) select(tr.dataset.id);
+});
+$('#tbody').addEventListener('keydown', e => {
+  const tr = e.target.closest('tr');
+  if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(tr.dataset.id); }
+});
+$('#ladder').addEventListener('click', e => {
+  const row = e.target.closest('.ladder-row');
+  if (row) select(row.dataset.id);
+});
+$('#ladder').addEventListener('keydown', e => {
+  const row = e.target.closest('.ladder-row');
+  if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(row.dataset.id); }
+});
+document.querySelectorAll('[data-xaxis]').forEach(b => {
+  b.addEventListener('click', () => {
+    state.xMode = b.dataset.xaxis;
+    document.querySelectorAll('[data-xaxis]').forEach(x => x.classList.toggle('active', x === b));
+    renderChart();
+    renderNote();
+  });
+});
+document.querySelectorAll('[data-ladder]').forEach(b => {
+  b.addEventListener('click', () => {
+    state.ladderMode = b.dataset.ladder;
+    document.querySelectorAll('[data-ladder]').forEach(x => x.classList.toggle('active', x === b));
+    renderLadder();
+  });
+});
+$('#free-chips').addEventListener('click', e => {
+  const chip = e.target.closest('.free-chip');
+  if (chip) select(chip.dataset.id);
+});
+$('#free-chips').addEventListener('keydown', e => {
+  const chip = e.target.closest('.free-chip');
+  if (chip && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(chip.dataset.id); }
+});
+
+renderFree();
+renderAll();
+
+let chartW = wrap.clientWidth - 24;
+new ResizeObserver(entries => {
+  const w = entries[0].contentRect.width;
+  if (Math.abs(w - chartW) > 24) { chartW = w; renderChart(); }
+}).observe(wrap);
+</script>
+</body>
+</html>
