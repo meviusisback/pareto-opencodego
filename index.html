@@ -354,7 +354,7 @@
     <section class="card">
       <div class="card-head">
         <div>
-          <h2 class="card-title">Cost vs. intelligence</h2>
+          <h2 class="card-title" id="chart-title">Cost vs. intelligence</h2>
           <p class="card-sub">Cheaper per request or per token is better <span class="mono">→</span>; higher AA Intelligence Index is better <span class="mono">↑</span>. The staircase is the Pareto frontier.</p>
         </div>
         <div class="seg" role="group" aria-label="Y axis">
@@ -381,6 +381,7 @@
           <div class="seg" role="group" aria-label="X axis">
             <button data-xaxis="request" class="active">$/req</button>
             <button data-xaxis="token">$/1M</button>
+            <button data-xaxis="requests">Req</button>
           </div>
         </div>
       </div>
@@ -414,7 +415,7 @@
         <div class="seg" role="group" aria-label="Ladder metric">
           <button data-ladder="requests" class="active">Req / 5h</button>
           <button data-ladder="tokens">Tokens</button>
-          <button data-ladder="eff">Cap / $</button>
+          <button data-ladder="value">Value</button>
         </div>
       </div>
       <div class="ladder-list" id="ladder"></div>
@@ -440,7 +441,7 @@
               <th data-sort="cap">Capability</th>
               <th data-sort="price">$/1M</th>
               <th data-sort="allowance">Allowance</th>
-              <th data-sort="mult">Value</th>
+              <th data-sort="mult">Allow. ×</th>
               <th data-sort="req">Req / 5h</th>
               <th data-sort="context">Context</th>
               <th>Data</th>
@@ -539,6 +540,7 @@ function requests5h(m) {
   return published ?? a * 0.2 / requestCost(m);
 }
 const requestsMonth = m => requests5h(m) * 5;
+const valueScore = m => capability(m) == null ? null : capability(m) * requests5h(m);
 const fmtReq = n => !isFinite(n) ? '∞' : n >= 1e6 ? (n/1e6).toFixed(1) + 'M' : n >= 1e3 ? (n/1e3).toFixed(1) + 'k' : String(Math.round(n));
 const fmtCost = n => n === 0 ? '$0' : '$' + (n >= 0.01 ? n.toFixed(3) : n.toPrecision(2));
 
@@ -611,7 +613,8 @@ function renderChart() {
   const innerW = CH.w - CH.l - CH.r;
   const innerH = CH.h - CH.t - CH.b;
 
-  const xVal = m => state.xMode === 'request' ? requestCost(m) : blended(m);
+  const xReq = state.xMode === 'requests';
+  const xVal = m => xReq ? -Math.log(requests5h(m)) : state.xMode === 'request' ? requestCost(m) : blended(m);
   const rows = MODELS.map(m => ({ m, p: xVal(m), cap: capability(m), a: allowanceOf(m), mult: multOf(m), t: tokensOf(m) }));
   const paid = rows.filter(r => r.a != null);
   const rated = rows.filter(r => r.cap != null);
@@ -620,10 +623,15 @@ function renderChart() {
 
   const minP = Math.min(...paid.map(r => r.p));
   const maxP = Math.max(...paid.map(r => r.p));
-  const x0 = state.xMode === 'request' ? minP * 0.78 : Math.max(0.03, minP * 0.78);
-  const x1 = maxP * 1.22;
+  const x0 = xReq ? minP : state.xMode === 'request' ? minP * 0.78 : Math.max(0.03, minP * 0.78);
+  const x1 = xReq ? maxP : maxP * 1.22;
   const lx = Math.log;
   const xS = p => {
+    if (xReq) {
+      const start = CH.l, end = CH.w - CH.r - laneW;
+      if (!isFinite(p)) return CH.w - CH.r - laneW / 2;
+      return end - (p - x0) / ((x1 - x0) || 1) * (end - start);
+    }
     if (p <= 0) return CH.l + laneW / 2;
     const start = CH.l + laneW;
     return start + (lx(p) - lx(x0)) / (lx(x1) - lx(x0)) * (CH.w - CH.r - start);
@@ -635,13 +643,18 @@ function renderChart() {
     : Math.max(...paid.map(r => r.a)) * 1.16;
   const yS = v => CH.t + (1 - v / yMax) * innerH;
 
-  const xAll = (state.xMode === 'request'
-    ? [0.0001,0.0002,0.0005,0.001,0.002,0.005,0.01,0.02,0.05]
-    : [0.05,0.1,0.2,0.5,1,2,5,10,20]).filter(v => v >= x0 && v <= x1);
+  const xPos = v => xReq ? xS(-Math.log(v)) : xS(v);
+  const xAll = xReq
+    ? [50,100,200,500,1000,2000,5000,10000,20000,50000].filter(v => v >= Math.exp(-maxP) * 0.999 && v <= Math.exp(-minP) * 1.001)
+    : (state.xMode === 'request'
+      ? [0.0001,0.0002,0.0005,0.001,0.002,0.005,0.01,0.02,0.05]
+      : [0.05,0.1,0.2,0.5,1,2,5,10,20]).filter(v => v >= x0 && v <= x1);
   const xTicks = [];
   for (const v of xAll) {
-    if (hasFree && xS(v) - (CH.l + laneW) < 24) continue;
-    if (!xTicks.length || xS(v) - xS(xTicks[xTicks.length-1]) > (compact ? 48 : 40)) xTicks.push(v);
+    const pos = xPos(v);
+    if (hasFree && Math.abs(pos - (xReq ? CH.w - CH.r - laneW : CH.l + laneW)) < 24) continue;
+    if (xTicks.length && Math.abs(pos - xPos(xTicks[xTicks.length-1])) < (compact ? 48 : 40)) continue;
+    xTicks.push(v);
   }
   const yAll = mode === 'capability'
     ? [0,10,20,30,40,50,60,70,80,90,100].filter(v => v <= yMax)
@@ -671,7 +684,7 @@ function renderChart() {
   }
 
   // grid
-  for (const t of xTicks) parts.push(`<line class="gridline" x1="${xS(t)}" y1="${CH.t}" x2="${xS(t)}" y2="${CH.t+innerH}"/>`);
+  for (const t of xTicks) parts.push(`<line class="gridline" x1="${xPos(t)}" y1="${CH.t}" x2="${xPos(t)}" y2="${CH.t+innerH}"/>`);
   for (const t of yTicks) parts.push(`<line class="gridline" x1="${CH.l}" y1="${yS(t)}" x2="${CH.l+innerW}" y2="${yS(t)}"/>`);
 
   // axes
@@ -679,18 +692,22 @@ function renderChart() {
   parts.push(`<line x1="${CH.l}" y1="${CH.t}" x2="${CH.l}" y2="${CH.t+innerH}" stroke="#2a352f" stroke-width="1"/>`);
 
   const yLabel = mode === 'capability' ? v => String(v) : v => fmtMoney(v);
-  for (const t of xTicks) parts.push(`<text class="tick" x="${xS(t)}" y="${CH.t+innerH+18}" text-anchor="middle">${fmtTick(t)}</text>`);
+  for (const t of xTicks) parts.push(`<text class="tick" x="${xPos(t)}" y="${CH.t+innerH+18}" text-anchor="middle">${xReq ? fmtReq(t) : fmtTick(t)}</text>`);
   for (const t of yTicks) parts.push(`<text class="tick" x="${CH.l-11}" y="${yS(t)+3.5}" text-anchor="end">${yLabel(t)}</text>`);
 
   if (hasFree) {
-    const dx = CH.l + laneW;
+    const dx = xReq ? CH.w - CH.r - laneW : CH.l + laneW;
+    const dc = xReq ? CH.w - CH.r - laneW / 2 : CH.l + laneW / 2;
     parts.push(`<line x1="${dx}" y1="${CH.t}" x2="${dx}" y2="${CH.t+innerH}" stroke="#2a352f" stroke-dasharray="3 5"/>`);
-    parts.push(`<text class="tick" x="${CH.l+laneW/2}" y="${CH.t+innerH+18}" text-anchor="middle">free</text>`);
+    parts.push(`<text class="tick" x="${dc}" y="${CH.t+innerH+18}" text-anchor="middle">free</text>`);
   }
 
-  const xTitle = state.xMode === 'request'
-    ? (compact ? 'Cost / request · $' : 'Full blended cost per request · $ · cache-aware')
-    : (compact ? 'Blended price · $/1M' : 'Blended price · $ per 1M tokens');
+  $('#chart-title').textContent = xReq ? 'Requests vs. intelligence' : state.xMode === 'request' ? 'Cost vs. intelligence' : 'Price vs. intelligence';
+  const xTitle = xReq
+    ? (compact ? 'Requests / 5h →' : 'Requests / 5h · more → · free = unmetered')
+    : state.xMode === 'request'
+      ? (compact ? 'Cost / request · $' : 'Full blended cost per request · $ · cache-aware')
+      : (compact ? 'Blended price · $/1M' : 'Blended price · $ per 1M tokens');
   parts.push(`<text class="axis-title" x="${CH.l}" y="${CH.h-14}">${xTitle}${hasFree ? ' · free at $0' : ''}</text>`);
   parts.push(`<text class="axis-title" transform="translate(17 ${CH.t+innerH/2}) rotate(-90)" text-anchor="middle">${mode === 'capability' ? 'AA Intelligence Index · higher is better' : 'Monthly allowance · $'}</text>`);
 
@@ -842,7 +859,7 @@ function select(id) {
 function renderKpis() {
   const rows = paidModels();
   const top = AA_TOP;
-  const best = rows.reduce((a,b) => multOf(b) > multOf(a) ? b : a);
+  const best = rows.filter(m => valueScore(m) != null).reduce((a,b) => valueScore(b) > valueScore(a) ? b : a);
   const cheap = rows.reduce((a,b) => requestCost(b) < requestCost(a) ? b : a);
   const most = rows.reduce((a,b) => requests5h(b) > requests5h(a) ? b : a);
   const mults = rows.map(multOf).sort((a,b) => a - b);
@@ -855,9 +872,9 @@ function renderKpis() {
       <div class="kpi-model"><b>${esc(top.name)}</b>${top.free ? ' · free' : ''}</div>
     </div>
     <div class="kpi">
-      <div class="kpi-label">Best value</div>
-      <div class="kpi-val" style="color:var(--amber)">${fmtMult(multOf(best))}</div>
-      <div class="kpi-model"><b>${esc(best.name)}</b> · ${fmtMoney(allowanceOf(best))} allowance</div>
+      <div class="kpi-label">Best weighted value</div>
+      <div class="kpi-val small" style="color:var(--amber)">${capability(best)} × ${fmtReq(requests5h(best))}</div>
+      <div class="kpi-model"><b>${esc(best.name)}</b> · AA × requests</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">Most requests · 5h</div>
@@ -967,6 +984,7 @@ function renderDetail() {
       <div class="metric"><div class="metric-k">Requests / 5h</div><div class="metric-v">${fmtReq(requests5h(m))}</div></div>
       <div class="metric"><div class="metric-k">Requests / month</div><div class="metric-v">${fmtReq(requestsMonth(m))}</div></div>
     </div>
+    <div class="split-legend" style="margin-top:6px"><span>weighted value <b>${cap == null ? 'n/r' : fmtReq(cap * requests5h(m))}</b></span><span>AA × req / 5h</span></div>
 
     <div class="detail-hero" style="margin-top:2px">
       <div class="detail-mult" style="color:${color}">${fmtMult(mult)}</div>
@@ -997,32 +1015,33 @@ function renderLadder() {
   const mode = state.ladderMode;
   const rows = paidModels().map(m => {
     const cap = capability(m);
-    return { m, req: requests5h(m), t: tokensOf(m), mult: multOf(m), a: allowanceOf(m), cap, eff: cap == null ? null : cap / blended(m) };
-  }).filter(r => mode !== 'eff' || r.eff != null);
-  const key = mode === 'requests' ? 'req' : mode === 'tokens' ? 't' : 'eff';
+    const req = requests5h(m);
+    return { m, req, t: tokensOf(m), mult: multOf(m), a: allowanceOf(m), cap, val: cap == null ? null : cap * req };
+  }).filter(r => mode !== 'value' || r.val != null);
+  const key = mode === 'requests' ? 'req' : mode === 'tokens' ? 't' : 'val';
   rows.sort((x,y) => y[key] - x[key]);
   const top = rows.slice(0, 8);
   const max = top[0]?.[key] || 1;
   const lo = Math.min(...paidModels().map(multOf));
   const hi = Math.max(...paidModels().map(multOf));
-  $('#ladder-title').textContent = mode === 'requests' ? 'Requests per 5 hours' : mode === 'tokens' ? 'Included tokens per month' : 'Capability per dollar';
+  $('#ladder-title').textContent = mode === 'requests' ? 'Requests per 5 hours' : mode === 'tokens' ? 'Included tokens per month' : 'Weighted value';
   $('#ladder-sub').textContent = mode === 'requests'
     ? "OpenCode's average request profile, billed with fresh input, cached input and output prices."
     : mode === 'tokens'
       ? 'Allowance ÷ blended price. More is more work for the same subscription.'
-      : 'AA capability per $/1M of blended price. Higher = more capability for the burn.';
+      : 'AA score × requests per 5h. The best mix of allowance, price and capability.';
   $('#ladder').innerHTML = top.map((r, i) => {
     const c = valueColor(r.mult, lo, hi);
-    const val = mode === 'requests' ? fmtReq(r.req) + ' req' : mode === 'tokens' ? fmtTokens(r.t) : `${r.cap} AA`;
-    const right = mode === 'eff' ? `${Math.round(r.eff)}/$` : mode === 'requests' ? `${r.cap ?? 'n/r'} AA` : fmtMult(r.mult);
-    const frac = mode === 'requests' ? Math.sqrt(r[key] / max) : r[key] / max;
+    const val = mode === 'requests' ? fmtReq(r.req) + ' req' : mode === 'tokens' ? fmtTokens(r.t) : `${fmtReq(r.req)} × ${r.cap}`;
+    const right = mode === 'requests' ? `${r.cap ?? 'n/r'} AA` : mode === 'value' ? `${fmtReq(r.val)} pts` : fmtMult(r.mult);
+    const frac = Math.sqrt(r[key] / max);
     return `<div class="ladder-row ${r.m.id === state.selected ? 'selected' : ''}" data-id="${r.m.id}" tabindex="0" role="button" aria-label="Inspect ${esc(r.m.name)}">
       <div class="ladder-rank">${String(i+1).padStart(2,'0')}</div>
       <div class="ladder-body">
         <div class="ladder-name"><span>${esc(r.m.name)}</span><span class="tk">${val}</span></div>
         <div class="ladder-track"><div class="ladder-fill" style="width:${Math.max(2, frac * 100)}%;background:${c};opacity:.85"></div></div>
       </div>
-      <div class="ladder-mult" style="color:${mode === 'requests' ? 'var(--muted)' : c}">${right}</div>
+      <div class="ladder-mult" style="color:${mode === 'tokens' ? c : 'var(--muted)'}">${right}</div>
     </div>`;
   }).join('');
   $('#ladder-plan').textContent = `${PLANS[state.plan].label} · ${fmtMoney(PLANS[state.plan].price)}`;
@@ -1113,7 +1132,7 @@ function renderNote() {
     const beaten = paid.filter(m => capability(m) != null && capability(m) < capability(free)).length;
     const topPaid = [...paid].filter(m => capability(m) != null).sort((a,b) => capability(b) - capability(a) || (b.releaseDate || '').localeCompare(a.releaseDate || ''))[0];
     const bestReq = paid.reduce((a,b) => requests5h(b) > requests5h(a) ? b : a);
-    el.innerHTML = `<b>${front.length} of ${rated.length}</b> rated models are Pareto-optimal on cost vs AA intelligence. Best free model <b>${esc(free.name)}</b> scores ${capability(free)} at $0 and beats ${beaten} paid models; the frontier peaks at <b>${esc(topPaid.name)}</b> (${capability(topPaid)}). Most requests: <b>${esc(bestReq.name)}</b> at ${fmtReq(requests5h(bestReq))} / 5h. ${MODELS.length - rated.length} models are not rated by AA.`;
+    el.innerHTML = `<b>${front.length} of ${rated.length}</b> rated models are Pareto-optimal on ${state.xMode === 'requests' ? 'requests' : 'cost'} vs AA intelligence. Best free model <b>${esc(free.name)}</b> scores ${capability(free)} at $0 and beats ${beaten} paid models; the frontier peaks at <b>${esc(topPaid.name)}</b> (${capability(topPaid)}). Most requests: <b>${esc(bestReq.name)}</b> at ${fmtReq(requests5h(bestReq))} / 5h. ${MODELS.length - rated.length} models are not rated by AA.`;
   } else {
     const rows = paid.map(m => ({ m, p: blended(m), a: allowanceOf(m) }));
     const front = paretoRows(rows, r => r.a);
