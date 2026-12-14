@@ -382,6 +382,7 @@
             <button data-xaxis="request" class="active">$/req</button>
             <button data-xaxis="token">$/1M</button>
             <button data-xaxis="requests">Req</button>
+            <button data-xaxis="tokens">Tok</button>
           </div>
         </div>
       </div>
@@ -613,8 +614,9 @@ function renderChart() {
   const innerW = CH.w - CH.l - CH.r;
   const innerH = CH.h - CH.t - CH.b;
 
-  const xReq = state.xMode === 'requests';
-  const xVal = m => xReq ? -Math.log(requests5h(m)) : state.xMode === 'request' ? requestCost(m) : blended(m);
+  const xVol = state.xMode === 'requests' || state.xMode === 'tokens';
+  const volOf = m => state.xMode === 'requests' ? requests5h(m) : tokensOf(m);
+  const xVal = m => xVol ? -Math.log(volOf(m)) : state.xMode === 'request' ? requestCost(m) : blended(m);
   const rows = MODELS.map(m => ({ m, p: xVal(m), cap: capability(m), a: allowanceOf(m), mult: multOf(m), t: tokensOf(m) }));
   const paid = rows.filter(r => r.a != null);
   const rated = rows.filter(r => r.cap != null);
@@ -623,11 +625,11 @@ function renderChart() {
 
   const minP = Math.min(...paid.map(r => r.p));
   const maxP = Math.max(...paid.map(r => r.p));
-  const x0 = xReq ? minP : state.xMode === 'request' ? minP * 0.78 : Math.max(0.03, minP * 0.78);
-  const x1 = xReq ? maxP : maxP * 1.22;
+  const x0 = xVol ? minP : state.xMode === 'request' ? minP * 0.78 : Math.max(0.03, minP * 0.78);
+  const x1 = xVol ? maxP : maxP * 1.22;
   const lx = Math.log;
   const xS = p => {
-    if (xReq) {
+    if (xVol) {
       const start = CH.l, end = CH.w - CH.r - laneW;
       if (!isFinite(p)) return CH.w - CH.r - laneW / 2;
       return end - (p - x0) / ((x1 - x0) || 1) * (end - start);
@@ -643,16 +645,19 @@ function renderChart() {
     : Math.max(...paid.map(r => r.a)) * 1.16;
   const yS = v => CH.t + (1 - v / yMax) * innerH;
 
-  const xPos = v => xReq ? xS(-Math.log(v)) : xS(v);
-  const xAll = xReq
-    ? [50,100,200,500,1000,2000,5000,10000,20000,50000].filter(v => v >= Math.exp(-maxP) * 0.999 && v <= Math.exp(-minP) * 1.001)
+  const xPos = v => xVol ? xS(-Math.log(v)) : xS(v);
+  const volCandidates = state.xMode === 'requests'
+    ? [50,100,200,500,1000,2000,5000,10000,20000,50000]
+    : [1e6,2e6,5e6,1e7,2e7,5e7,1e8,2e8,5e8];
+  const xAll = xVol
+    ? volCandidates.filter(v => v >= Math.exp(-maxP) * 0.999 && v <= Math.exp(-minP) * 1.001)
     : (state.xMode === 'request'
       ? [0.0001,0.0002,0.0005,0.001,0.002,0.005,0.01,0.02,0.05]
       : [0.05,0.1,0.2,0.5,1,2,5,10,20]).filter(v => v >= x0 && v <= x1);
   const xTicks = [];
   for (const v of xAll) {
     const pos = xPos(v);
-    if (hasFree && Math.abs(pos - (xReq ? CH.w - CH.r - laneW : CH.l + laneW)) < 24) continue;
+    if (hasFree && Math.abs(pos - (xVol ? CH.w - CH.r - laneW : CH.l + laneW)) < 24) continue;
     if (xTicks.length && Math.abs(pos - xPos(xTicks[xTicks.length-1])) < (compact ? 48 : 40)) continue;
     xTicks.push(v);
   }
@@ -692,19 +697,21 @@ function renderChart() {
   parts.push(`<line x1="${CH.l}" y1="${CH.t}" x2="${CH.l}" y2="${CH.t+innerH}" stroke="#2a352f" stroke-width="1"/>`);
 
   const yLabel = mode === 'capability' ? v => String(v) : v => fmtMoney(v);
-  for (const t of xTicks) parts.push(`<text class="tick" x="${xPos(t)}" y="${CH.t+innerH+18}" text-anchor="middle">${xReq ? fmtReq(t) : fmtTick(t)}</text>`);
+  for (const t of xTicks) parts.push(`<text class="tick" x="${xPos(t)}" y="${CH.t+innerH+18}" text-anchor="middle">${xVol ? (state.xMode === 'requests' ? fmtReq(t) : fmtTokens(t)) : fmtTick(t)}</text>`);
   for (const t of yTicks) parts.push(`<text class="tick" x="${CH.l-11}" y="${yS(t)+3.5}" text-anchor="end">${yLabel(t)}</text>`);
 
   if (hasFree) {
-    const dx = xReq ? CH.w - CH.r - laneW : CH.l + laneW;
-    const dc = xReq ? CH.w - CH.r - laneW / 2 : CH.l + laneW / 2;
+    const dx = xVol ? CH.w - CH.r - laneW : CH.l + laneW;
+    const dc = xVol ? CH.w - CH.r - laneW / 2 : CH.l + laneW / 2;
     parts.push(`<line x1="${dx}" y1="${CH.t}" x2="${dx}" y2="${CH.t+innerH}" stroke="#2a352f" stroke-dasharray="3 5"/>`);
     parts.push(`<text class="tick" x="${dc}" y="${CH.t+innerH+18}" text-anchor="middle">free</text>`);
   }
 
-  $('#chart-title').textContent = xReq ? 'Requests vs. intelligence' : state.xMode === 'request' ? 'Cost vs. intelligence' : 'Price vs. intelligence';
-  const xTitle = xReq
-    ? (compact ? 'Requests / 5h →' : 'Requests / 5h · more → · free = unmetered')
+  $('#chart-title').textContent = state.xMode === 'requests' ? 'Requests vs. intelligence' : state.xMode === 'tokens' ? 'Tokens vs. intelligence' : state.xMode === 'request' ? 'Cost vs. intelligence' : 'Price vs. intelligence';
+  const xTitle = xVol
+    ? (state.xMode === 'requests'
+        ? (compact ? 'Requests / 5h →' : 'Requests / 5h · more → · free = unmetered')
+        : (compact ? 'Included tokens →' : 'Included tokens / month · more → · free = unmetered'))
     : state.xMode === 'request'
       ? (compact ? 'Cost / request · $' : 'Full blended cost per request · $ · cache-aware')
       : (compact ? 'Blended price · $/1M' : 'Blended price · $ per 1M tokens');
@@ -1132,7 +1139,7 @@ function renderNote() {
     const beaten = paid.filter(m => capability(m) != null && capability(m) < capability(free)).length;
     const topPaid = [...paid].filter(m => capability(m) != null).sort((a,b) => capability(b) - capability(a) || (b.releaseDate || '').localeCompare(a.releaseDate || ''))[0];
     const bestReq = paid.reduce((a,b) => requests5h(b) > requests5h(a) ? b : a);
-    el.innerHTML = `<b>${front.length} of ${rated.length}</b> rated models are Pareto-optimal on ${state.xMode === 'requests' ? 'requests' : 'cost'} vs AA intelligence. Best free model <b>${esc(free.name)}</b> scores ${capability(free)} at $0 and beats ${beaten} paid models; the frontier peaks at <b>${esc(topPaid.name)}</b> (${capability(topPaid)}). Most requests: <b>${esc(bestReq.name)}</b> at ${fmtReq(requests5h(bestReq))} / 5h. ${MODELS.length - rated.length} models are not rated by AA.`;
+    el.innerHTML = `<b>${front.length} of ${rated.length}</b> rated models are Pareto-optimal on ${state.xMode === 'requests' ? 'requests' : state.xMode === 'tokens' ? 'tokens' : 'cost'} vs AA intelligence. Best free model <b>${esc(free.name)}</b> scores ${capability(free)} at $0 and beats ${beaten} paid models; the frontier peaks at <b>${esc(topPaid.name)}</b> (${capability(topPaid)}). Most requests: <b>${esc(bestReq.name)}</b> at ${fmtReq(requests5h(bestReq))} / 5h. ${MODELS.length - rated.length} models are not rated by AA.`;
   } else {
     const rows = paid.map(m => ({ m, p: blended(m), a: allowanceOf(m) }));
     const front = paretoRows(rows, r => r.a);
