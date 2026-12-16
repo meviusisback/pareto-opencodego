@@ -1130,10 +1130,11 @@ function renderHeadline() {
 /* ---------- note ---------- */
 function renderNote() {
   const paid = paidModels();
+  const xOf = m => state.xMode === 'requests' ? -Math.log(requests5h(m)) : state.xMode === 'tokens' ? -Math.log(tokensOf(m)) : state.xMode === 'request' ? requestCost(m) : blended(m);
   const el = $('#chart-note span:last-child');
   if (state.yAxis === 'capability') {
     const rated = MODELS.filter(m => capability(m) != null);
-    const rows = rated.map(m => ({ m, p: blended(m), cap: capability(m), a: allowanceOf(m) }));
+    const rows = rated.map(m => ({ m, p: xOf(m), cap: capability(m), a: allowanceOf(m) }));
     const front = paretoRows(rows, r => r.cap);
     const free = freeModels().filter(m => capability(m) != null).sort((a,b) => capability(b) - capability(a))[0];
     const beaten = free ? paid.filter(m => capability(m) != null && capability(m) < capability(free)).length : 0;
@@ -1141,7 +1142,7 @@ function renderNote() {
     const bestReq = paid.reduce((a,b) => requests5h(b) > requests5h(a) ? b : a);
     el.innerHTML = `<b>${front.length} of ${rated.length}</b> rated models are Pareto-optimal on ${state.xMode === 'requests' ? 'requests' : state.xMode === 'tokens' ? 'tokens' : 'cost'} vs AA intelligence. ${free ? `Best free model <b>${esc(free.name)}</b> scores ${capability(free)} at $0 and beats ${beaten} paid models; ` : 'No free model is AA-rated; '}the frontier peaks at <b>${esc(topPaid.name)}</b> (${capability(topPaid)}). Most requests: <b>${esc(bestReq.name)}</b> at ${fmtReq(requests5h(bestReq))} / 5h. ${MODELS.length - rated.length} models are not rated by AA.`;
   } else {
-    const rows = paid.map(m => ({ m, p: blended(m), a: allowanceOf(m) }));
+    const rows = paid.map(m => ({ m, p: xOf(m), a: allowanceOf(m) }));
     const front = paretoRows(rows, r => r.a);
     const best = paid.reduce((a,b) => tokensOf(b) > tokensOf(a) ? b : a);
     el.innerHTML = `<b>${front.length} of ${paid.length}</b> paid models are Pareto-optimal on price vs allowance at this workload. <b>${esc(best.name)}</b> stretches the allowance furthest (${fmtTokens(tokensOf(best))} tokens); the frontier's top step is <b>${esc(front[front.length-1].m.name)}</b> at ${fmtMoney(front[front.length-1].a)}. Free models are unmetered and only shown on the capability view.`;
